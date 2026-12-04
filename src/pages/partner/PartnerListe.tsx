@@ -6,13 +6,31 @@ import { datum } from '../../lib/format'
 import { eingabe, Fehler, knopfPrimaer, StatusBadge } from '../../components/Formular'
 import { Logo } from '../../components/Logo'
 
-// Partner + die Enddaten seiner Verträge (für die Spalte "Vertragsende")
-type PartnerMitVertraegen = Partner & { vertrag: { ende: string | null }[] }
+// Partner + Laufzeiten seiner Verträge
+type Laufzeit = { beginn: string | null; ende: string | null }
+type PartnerMitVertraegen = Partner & { vertrag: Laufzeit[] }
 
-/** Spätestes Vertragsende eines Partners (oder null) */
-function letztesVertragsende(p: PartnerMitVertraegen): string | null {
-  const enden = p.vertrag.map((v) => v.ende).filter((e): e is string => !!e)
-  return enden.length ? enden.sort().at(-1)! : null
+/**
+ * Aktueller Vertrag eines Partners:
+ * 1. ein Vertrag, der heute läuft, sonst
+ * 2. der Vertrag mit dem spätesten Ende (bzw. irgendeiner, falls keiner ein Ende hat).
+ */
+function aktuellerVertrag(p: PartnerMitVertraegen): Laufzeit | null {
+  if (p.vertrag.length === 0) return null
+  const heute = new Date().toISOString().slice(0, 10)
+  const laufend = p.vertrag.find((v) => (!v.beginn || v.beginn <= heute) && (!v.ende || v.ende >= heute))
+  if (laufend) return laufend
+  return [...p.vertrag].sort((a, b) => (a.ende ?? '').localeCompare(b.ende ?? '')).at(-1)!
+}
+
+/** "01.01.2026 – 31.12.2027" oder "kein Vertrag" */
+function laufzeitText(p: PartnerMitVertraegen): string {
+  const v = aktuellerVertrag(p)
+  if (!v) return 'kein Vertrag'
+  if (!v.beginn && !v.ende) return 'Laufzeit offen'
+  if (!v.beginn) return `bis ${datum(v.ende)}`
+  if (!v.ende) return `ab ${datum(v.beginn)}`
+  return `${datum(v.beginn)} – ${datum(v.ende)}`
 }
 
 export function PartnerListe() {
@@ -28,7 +46,7 @@ export function PartnerListe() {
   useEffect(() => {
     supabase
       .from('partner')
-      .select('*, vertrag(ende)')
+      .select('*, vertrag(beginn, ende)')
       .order('name')
       .then(({ data, error }) => {
         if (error) setFehler(error.message)
@@ -90,7 +108,7 @@ export function PartnerListe() {
               </div>
               <div className="text-right text-sm">
                 <StatusBadge status={p.status} />
-                <p className="mt-1 text-gray-500">bis {datum(letztesVertragsende(p))}</p>
+                <p className="mt-1 whitespace-nowrap text-gray-500">{laufzeitText(p)}</p>
               </div>
             </Link>
           </li>
