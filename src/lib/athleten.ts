@@ -1,4 +1,4 @@
-import type { Athlet, AthletKontaktTyp } from './typen'
+import { istNotfallkontakt, type Athlet, type AthletKontaktTyp } from './typen'
 import { heuteIso } from './leistungen'
 
 /** Alter in vollen Jahren (oder null ohne Geburtsdatum) */
@@ -27,15 +27,15 @@ export type Ampel = 'gruen' | 'gelb' | 'rot'
  */
 export function vollstaendigkeit(
   a: Athlet,
-  kontaktTypen: AthletKontaktTyp[],
+  kontakte: { typ: AthletKontaktTyp; ist_notfallkontakt: boolean }[],
 ): { ampel: Ampel; kritisch: string[]; fehlend: string[] } {
   const kritisch: string[] = []
   const fehlend: string[] = []
 
   if (!a.geburtsdatum) kritisch.push('Geburtsdatum')
-  if (!kontaktTypen.includes('Notfallkontakt')) kritisch.push('Notfallkontakt')
+  if (!kontakte.some(istNotfallkontakt)) kritisch.push('Notfallkontakt')
   const a18 = alter(a.geburtsdatum)
-  if (a18 !== null && a18 < 18 && !kontaktTypen.includes('Erziehungsberechtigte/r')) {
+  if (a18 !== null && a18 < 18 && !kontakte.some((k) => k.typ === 'Erziehungsberechtigte/r')) {
     kritisch.push('Erziehungsberechtigte/r')
   }
   if (!a.bildrechte_einwilligung) kritisch.push('Bildrechte-Einwilligung')

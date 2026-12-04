@@ -7,7 +7,7 @@ import { eingabe, Fehler, knopfPrimaer } from '../../components/Formular'
 import { AmpelPunkt } from '../../components/AmpelPunkt'
 import { Foto } from '../../components/Foto'
 
-type AthletMitKontakten = Athlet & { athlet_kontakt: { typ: AthletKontaktTyp }[] }
+type AthletMitKontakten = Athlet & { athlet_kontakt: { typ: AthletKontaktTyp; ist_notfallkontakt: boolean }[] }
 
 /** Sortierte, eindeutige Werte eines Feldes (für Filter-Auswahl) */
 function werte(liste: AthletMitKontakten[], feld: (a: AthletMitKontakten) => string | number | null) {
@@ -29,7 +29,7 @@ export function KaderUebersicht() {
   useEffect(() => {
     supabase
       .from('athlet')
-      .select('*, athlet_kontakt(typ)')
+      .select('*, athlet_kontakt(typ, ist_notfallkontakt)')
       .order('nachname')
       .order('vorname')
       .then(({ data, error }) => {
@@ -53,10 +53,7 @@ export function KaderUebersicht() {
   )
 
   const ampel = (a: AthletMitKontakten) =>
-    vollstaendigkeit(
-      a,
-      a.athlet_kontakt.map((k) => k.typ),
-    ).ampel
+    vollstaendigkeit(a, a.athlet_kontakt).ampel
 
   return (
     <div className="space-y-4">

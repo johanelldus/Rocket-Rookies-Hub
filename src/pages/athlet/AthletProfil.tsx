@@ -60,10 +60,7 @@ export function AthletProfil() {
   if (fehler) return <Fehler text={fehler} />
   if (!athlet) return <p className="text-gray-500">Lädt …</p>
 
-  const v = vollstaendigkeit(
-    athlet,
-    kontakte.map((k) => k.typ),
-  )
+  const v = vollstaendigkeit(athlet, kontakte)
   const name = `${athlet.vorname} ${athlet.nachname}`
 
   return (

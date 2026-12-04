@@ -34,7 +34,10 @@ export function AthletKontaktBereich({ athletId, kontakte, geaendert }: Props) {
           ) : (
             <li key={k.id} className="flex items-start justify-between gap-2 py-3 text-sm">
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase text-gray-500">{k.typ}</p>
+                <p className="text-xs font-semibold uppercase text-gray-500">
+                  {k.typ}
+                  {k.ist_notfallkontakt && <span className="text-red-700"> + Notfallkontakt</span>}
+                </p>
                 <p className="font-semibold">{k.name}</p>
                 {k.telefon && (
                   <a href={`tel:${k.telefon}`} className="block text-lila underline">
@@ -89,8 +92,12 @@ function KontaktFormular({
   const [name, setName] = useState(kontakt?.name ?? '')
   const [telefon, setTelefon] = useState(kontakt?.telefon ?? '')
   const [email, setEmail] = useState(kontakt?.email ?? '')
+  const [auchNotfall, setAuchNotfall] = useState(kontakt?.ist_notfallkontakt ?? false)
   const [fehler, setFehler] = useState<string | null>(null)
   const istNotfall = typ === 'Notfallkontakt'
+  const istErziehungsberechtigt = typ === 'Erziehungsberechtigte/r'
+  // Telefon ist Pflicht, sobald die Person im Notfall angerufen werden soll
+  const telefonPflicht = istNotfall || (istErziehungsberechtigt && auchNotfall)
 
   async function speichern(e: FormEvent) {
     e.preventDefault()
@@ -100,6 +107,7 @@ function KontaktFormular({
       name: name.trim(),
       telefon: leerZuNull(telefon),
       email: istNotfall ? null : leerZuNull(email), // Notfallkontakt ohne E-Mail
+      ist_notfallkontakt: istErziehungsberechtigt && auchNotfall, // Häkchen nur bei Erziehungsberechtigten
     }
     const { error } = kontakt
       ? await supabase.from('athlet_kontakt').update(werte).eq('id', kontakt.id)
@@ -129,10 +137,10 @@ function KontaktFormular({
         <Feld label="Name *">
           <input required value={name} onChange={(e) => setName(e.target.value)} className={eingabe} />
         </Feld>
-        <Feld label={istNotfall ? 'Telefon *' : 'Telefon'}>
+        <Feld label={telefonPflicht ? 'Telefon *' : 'Telefon'}>
           <input
             type="tel"
-            required={istNotfall}
+            required={telefonPflicht}
             value={telefon}
             onChange={(e) => setTelefon(e.target.value)}
             className={eingabe}
@@ -144,6 +152,12 @@ function KontaktFormular({
           </Feld>
         )}
       </div>
+      {istErziehungsberechtigt && (
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={auchNotfall} onChange={(e) => setAuchNotfall(e.target.checked)} />
+          Ist auch Notfallkontakt
+        </label>
+      )}
       <div className="flex flex-wrap gap-2">
         <button type="submit" className={knopfPrimaer}>
           Speichern

@@ -138,4 +138,11 @@ export type AthletKontakt = Basis & {
   name: string
   telefon: string | null
   email: string | null // bei Notfallkontakt immer leer (nur Name + Telefon)
+  /** Nur bei Erziehungsberechtigten: ist zugleich Notfallkontakt */
+  ist_notfallkontakt: boolean
+}
+
+/** Ist dieser Kontakt ein Notfallkontakt (eigener Eintrag oder Häkchen bei Erziehungsberechtigten)? */
+export function istNotfallkontakt(k: { typ: AthletKontaktTyp; ist_notfallkontakt: boolean }): boolean {
+  return k.typ === 'Notfallkontakt' || k.ist_notfallkontakt
 }

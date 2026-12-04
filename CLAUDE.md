@@ -84,7 +84,7 @@ Eine Iteration nach der anderen; nach jeder testen und committen.
 
 ## Konventionen im Code
 
-- Migrationen: `0001_basis.sql` (updated_at-Funktion, Buckets, Storage-Policies), `0002_schema.sql` (komplettes MVP-Schema inkl. View `fristen`). `0003_rechte.sql` (GRANTs). Neue Änderungen immer als neue Datei `000X_….sql`, bestehende nicht nachträglich ändern.
+- Migrationen: `0001_basis.sql` (updated_at-Funktion, Buckets, Storage-Policies), `0002_schema.sql` (komplettes MVP-Schema inkl. View `fristen`). `0003_rechte.sql` (GRANTs), `0004_…` (Häkchen „auch Notfallkontakt“). Neue Änderungen immer als neue Datei `000X_….sql`, bestehende nicht nachträglich ändern.
 - **Jede neue Tabelle/View braucht ein `grant … to authenticated`** (nie an `anon`) – das Supabase-Projekt gibt neue Tabellen nicht automatisch frei, sonst „permission denied for table …“. RLS regelt dann die Zeilen.
 - Typen: `src/lib/typen.ts` von Hand passend zum Schema pflegen (keine Codegenerierung). Stufen-Beträge stehen dort, nicht in der DB.
 - Dateien: `src/lib/dateien.ts` (`dateiHochladen`, `dateiLoeschen`, `useSignedUrl`, `dateiOeffnen`). Pfade beginnen immer mit `<user-id>/…` – sonst greifen die Storage-Policies nicht.
@@ -93,6 +93,7 @@ Eine Iteration nach der anderen; nach jeder testen und committen.
 - Leistungen: `src/lib/leistungen.ts` (Erfüllungsquote = erledigte / alle Leistungen; Ist/Soll nur als Fortschritt angezeigt), Liste `src/components/LeistungListe.tsx` (Status-Klick, +1), Balken `src/components/Quote.tsx`.
 - Athleten: `src/lib/athleten.ts` (Alter, Jahrgang, Vollständigkeits-Ampel: rot = Geburtsdatum/Notfallkontakt/Erziehungsberechtigte bei <18/Bildrechte fehlen oder Ausweis abgelaufen; gelb = sonstige Angaben fehlen). Trainingsgruppe/Kaderstatus/Verein sind Freitext mit Vorschlagslisten (datalist).
 - Notfallkontakt: nur Name + Telefon – E-Mail-Feld wird ausgeblendet, DB-Constraint erzwingt es zusätzlich.
+- Erziehungsberechtigte/r kann per Häkchen `ist_notfallkontakt` zugleich Notfallkontakt sein (Migration 0004). Notfallkontakte immer über `istNotfallkontakt()` aus `typen.ts` ermitteln (wichtig für Ampel und spätere Lehrgangsliste).
 - Beim Löschen von Partner/Vertrag: Datei-Pfade vorher ermitteln, Dateien erst NACH erfolgreichem DB-Löschen entfernen.
 - Seiten unter `src/pages/<modul>/`, Routen in `src/App.tsx`, Menü in `src/components/Layout.tsx`.
 - Datenzugriff direkt mit `supabase.from(...)` in den Seiten (kein zusätzlicher State-Manager).
