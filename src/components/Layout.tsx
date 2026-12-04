@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
+import { bildLinksVergessen } from '../lib/dateien'
 
 // Hauptnavigation – neue Module hier ergänzen
 const MENUE = [
@@ -23,7 +24,10 @@ export function Layout() {
           <div className="flex items-center gap-3 text-sm">
             <span className="hidden opacity-80 sm:inline">{session?.user.email}</span>
             <button
-              onClick={() => supabase.auth.signOut()}
+              onClick={() => {
+                bildLinksVergessen()
+                supabase.auth.signOut()
+              }}
               className="rounded border border-white/40 px-3 py-1.5 hover:bg-white/10"
             >
               Abmelden

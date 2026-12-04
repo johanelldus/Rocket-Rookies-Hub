@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { PARTNER_STATUS, PARTNER_STUFEN, type Partner } from '../../lib/typen'
 import { leerZuNull } from '../../lib/format'
-import { dateiHochladen, dateiLoeschen } from '../../lib/dateien'
+import { bildVerkleinern, dateiHochladen, dateiLoeschen } from '../../lib/dateien'
 import { eingabe, Feld, Fehler, Karte, knopfPrimaer, knopfSekundaer } from '../../components/Formular'
 import { Logo } from '../../components/Logo'
 
@@ -55,7 +55,7 @@ export function PartnerFormular() {
       // 1. Logo ggf. hochladen / entfernen
       let pfad = logoPfad
       if (neuesLogo || logoEntfernen) pfad = null
-      if (neuesLogo) pfad = await dateiHochladen('logos', 'partner', neuesLogo)
+      if (neuesLogo) pfad = await dateiHochladen('logos', 'partner', await bildVerkleinern(neuesLogo))
 
       // 2. Datensatz speichern
       const werte = {

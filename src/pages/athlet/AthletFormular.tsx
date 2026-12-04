@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import type { Athlet } from '../../lib/typen'
 import { leerZuNull } from '../../lib/format'
-import { dateiHochladen, dateiLoeschen } from '../../lib/dateien'
+import { bildVerkleinern, dateiHochladen, dateiLoeschen } from '../../lib/dateien'
 import { VORSCHLAEGE_DISZIPLIN, VORSCHLAEGE_KADER } from '../../lib/athleten'
 import { eingabe, Feld, Fehler, Karte, knopfPrimaer, knopfSekundaer } from '../../components/Formular'
 import { Foto } from '../../components/Foto'
@@ -112,7 +112,7 @@ export function AthletFormular() {
     try {
       let pfad = fotoPfad
       if (neuesFoto || fotoEntfernen) pfad = null
-      if (neuesFoto) pfad = await dateiHochladen('athleten-fotos', 'athlet', neuesFoto)
+      if (neuesFoto) pfad = await dateiHochladen('athleten-fotos', 'athlet', await bildVerkleinern(neuesFoto))
 
       // Alle Textfelder: leer → null
       const werte: Record<string, unknown> = {}
@@ -253,7 +253,7 @@ export function AthletFormular() {
             </label>
           )}
         </div>
-        <p className="mt-2 text-xs text-gray-500">PNG, JPG oder WebP, max. 2 MB.</p>
+        <p className="mt-2 text-xs text-gray-500">PNG, JPG oder WebP, max. 2 MB. Wird beim Hochladen automatisch verkleinert.</p>
       </Karte>
 
       <Karte titel="Notizen">
