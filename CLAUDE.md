@@ -82,7 +82,8 @@ Eine Iteration nach der anderen; nach jeder testen und committen.
 
 ## Konventionen im Code
 
-- Migrationen: `0001_basis.sql` (updated_at-Funktion, Buckets, Storage-Policies), `0002_schema.sql` (komplettes MVP-Schema inkl. View `fristen`). Neue Änderungen immer als neue Datei `000X_….sql`, bestehende nicht nachträglich ändern.
+- Migrationen: `0001_basis.sql` (updated_at-Funktion, Buckets, Storage-Policies), `0002_schema.sql` (komplettes MVP-Schema inkl. View `fristen`). `0003_rechte.sql` (GRANTs). Neue Änderungen immer als neue Datei `000X_….sql`, bestehende nicht nachträglich ändern.
+- **Jede neue Tabelle/View braucht ein `grant … to authenticated`** (nie an `anon`) – das Supabase-Projekt gibt neue Tabellen nicht automatisch frei, sonst „permission denied for table …“. RLS regelt dann die Zeilen.
 - Typen: `src/lib/typen.ts` von Hand passend zum Schema pflegen (keine Codegenerierung). Stufen-Beträge stehen dort, nicht in der DB.
 - Dateien: `src/lib/dateien.ts` (`dateiHochladen`, `dateiLoeschen`, `useSignedUrl`, `dateiOeffnen`). Pfade beginnen immer mit `<user-id>/…` – sonst greifen die Storage-Policies nicht.
 - Formular-Bausteine und Button-Klassen: `src/components/Formular.tsx`.
