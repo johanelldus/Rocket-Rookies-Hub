@@ -121,7 +121,7 @@ export function VertragFormular() {
 
   return (
     <form onSubmit={speichern} className="space-y-4">
-      <h1 className="text-2xl text-lila">
+      <h1 className="text-3xl">
         {istNeu ? 'Neuer Vertrag' : 'Vertrag bearbeiten'}
         {partnerName && <span className="block text-base text-gray-500">{partnerName}</span>}
       </h1>

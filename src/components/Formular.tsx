@@ -4,9 +4,11 @@ import type { ReactNode } from 'react'
 export const eingabe =
   'mt-1 w-full rounded border border-gray-300 bg-white px-3 py-2 focus:border-tuerkis focus:outline-none'
 export const knopfPrimaer =
-  'rounded bg-tuerkis px-4 py-2 font-semibold text-white hover:bg-tuerkis-dunkel disabled:opacity-50'
-export const knopfSekundaer = 'rounded border border-gray-300 bg-white px-4 py-2 hover:bg-gray-100'
-export const knopfGefahr = 'rounded border border-red-300 bg-white px-4 py-2 text-red-700 hover:bg-red-50'
+  'inline-block rounded bg-schwarz px-4 py-2 font-bold uppercase tracking-wide text-white hover:bg-lila disabled:opacity-50'
+export const knopfSekundaer =
+  'inline-block rounded border border-schwarz bg-white px-4 py-2 font-bold uppercase tracking-wide hover:bg-gray-100'
+export const knopfGefahr =
+  'inline-block rounded border border-red-300 bg-white px-4 py-2 font-bold uppercase tracking-wide text-red-700 hover:bg-red-50'
 
 /** Beschriftetes Formularfeld */
 export function Feld({ label, children, breit }: { label: string; children: ReactNode; breit?: boolean }) {
@@ -24,7 +26,7 @@ export function Karte({ titel, aktion, children }: { titel?: string; aktion?: Re
     <section className="rounded-lg bg-white p-4 shadow-sm">
       {(titel || aktion) && (
         <div className="mb-3 flex items-center justify-between gap-2">
-          {titel && <h2 className="text-lg text-lila">{titel}</h2>}
+          {titel && <h2 className="text-xl">{titel}</h2>}
           {aktion}
         </div>
       )}

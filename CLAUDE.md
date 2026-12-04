@@ -24,7 +24,9 @@ Zwei Module auf einer gemeinsamen Datenbank:
 - Tailwind CSS
 - `@supabase/supabase-js` (Datenbank, Auth, Storage)
 - Hosting: GitHub Pages, Deployment per GitHub Actions bei jedem Push auf `main`; `base` in `vite.config.ts` = `/Rocket-Rookies-Hub/`
-- Design: Lila `#664C9A`, Türkis `#4CBBB6`; Überschriften fett in Versalien; Schrift Korolev Condensed (falls Datei bereitgestellt), sonst schmale Systemschrift als Fallback. Schlicht, funktional, mobil gut nutzbar.
+- Design nach **Markenleitfaden** (liegt nicht im Repo): Schwarz `#191919` primär, Weiß sekundär, Türkis `#4cbbb6` und Lila `#664c9a` nur als Akzente. Ein-Font-System (Light/Medium/Bold), Überschriften Versalien + Bold, Seitentitel schwarz, Rubriken/Kartentitel lila, Kicker-Label türkis mit Sperrung .32 em (CSS-Klasse `kicker`), Fließtext Medium mit Zeilenhöhe 1,55. Schlicht, funktional, mobil gut nutzbar.
+- Schrift: **Barlow Condensed** (OFL, Paket `@fontsource/barlow-condensed`, selbst ausgeliefert) als freier Ersatz für Korolev Condensed – Korolev bewusst nicht, weil keine Webfont-Lizenz und das Repo öffentlich ist.
+- Logos (`src/assets/marke/`): nur Weiß auf dunkel / Schwarz auf hell, keine anderen Farbfassungen, keine Effekte, keine Verzerrung, Mindestabstand = Höhe des Raketen-Symbols. Kopfleiste: Wortmarke einzeilig weiß; Login: Signet rund weiß; Druck: Wortmarke einzeilig schwarz. Icons in `public/` (Signet weiß auf #191919). Originaldateien liegen lokal in `eingang/` (nicht im Repo).
 
 ## Sicherheit und Datenschutz (verbindlich)
 
@@ -106,4 +108,3 @@ Eine Iteration nach der anderen; nach jeder testen und committen.
 - Seiten unter `src/pages/<modul>/`, Routen in `src/App.tsx`, Menü in `src/components/Layout.tsx`.
 - Datenzugriff direkt mit `supabase.from(...)` in den Seiten (kein zusätzlicher State-Manager).
 - Git-Autor im Repo: `johanelldus <johanelldus@users.noreply.github.com>` (keine private E-Mail im öffentlichen Repo).
-- Korolev Condensed: Schriftdatei folgt → `public/fonts/`, `@font-face` in `src/index.css` aktivieren.

@@ -2,6 +2,7 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
 import { bildLinksVergessen } from '../lib/dateien'
+import wortmarkeWeiss from '../assets/marke/wortmarke-weiss.png'
 
 // Hauptnavigation – neue Module hier ergänzen
 const MENUE = [
@@ -16,20 +17,22 @@ export function Layout() {
   const { session } = useAuth()
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900 print:bg-white">
-      <header className="bg-lila text-white print:hidden">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
-          <NavLink to="/" className="font-marke text-xl font-bold uppercase tracking-wide">
-            Rocket Rookies <span className="text-tuerkis">Hub</span>
+    <div className="min-h-screen bg-gray-100 print:bg-white">
+      <header className="bg-schwarz text-white print:hidden">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 pt-4 pb-2">
+          {/* Logo laut Leitfaden: weiße Fassung auf dunkler Fläche, ohne Effekte */}
+          <NavLink to="/" className="flex items-center gap-3" aria-label="Startseite">
+            <img src={wortmarkeWeiss} alt="Rocket Rookies" className="h-6 w-auto sm:h-8" />
+            <span className="kicker hidden sm:inline">Hub</span>
           </NavLink>
           <div className="flex items-center gap-3 text-sm">
-            <span className="hidden opacity-80 sm:inline">{session?.user.email}</span>
+            <span className="hidden font-light opacity-70 md:inline">{session?.user.email}</span>
             <button
               onClick={() => {
                 bildLinksVergessen()
                 supabase.auth.signOut()
               }}
-              className="rounded border border-white/40 px-3 py-1.5 hover:bg-white/10"
+              className="rounded border border-white/40 px-3 py-1 font-bold uppercase tracking-wide hover:bg-white/10"
             >
               Abmelden
             </button>
@@ -42,8 +45,8 @@ export function Layout() {
               to={m.pfad}
               end={m.pfad === '/'}
               className={({ isActive }) =>
-                `border-b-4 px-3 py-2 text-sm font-semibold uppercase tracking-wide ${
-                  isActive ? 'border-tuerkis' : 'border-transparent opacity-80 hover:opacity-100'
+                `whitespace-nowrap border-b-4 px-3 py-2 text-sm font-bold uppercase tracking-wider ${
+                  isActive ? 'border-tuerkis text-white' : 'border-transparent text-white/60 hover:text-white'
                 }`
               }
             >

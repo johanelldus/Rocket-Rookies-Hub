@@ -99,7 +99,7 @@ export function PartnerDetail() {
         <div className="flex flex-wrap items-start gap-4">
           <Logo pfad={partner.logo_pfad} name={partner.name} groesse="h-16 w-16" />
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl text-lila">{partner.name}</h1>
+            <h1 className="text-3xl">{partner.name}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-gray-600">
               <StatusBadge status={partner.status} />
               <span>{stufeLabel(partner.stufe)}</span>

@@ -139,7 +139,7 @@ export function AthletFormular() {
 
   return (
     <form onSubmit={speichern} className="space-y-4">
-      <h1 className="text-2xl text-lila">{istNeu ? 'Neue/r Athlet/in' : 'Profil bearbeiten'}</h1>
+      <h1 className="text-3xl">{istNeu ? 'Neue/r Athlet/in' : 'Profil bearbeiten'}</h1>
       <Fehler text={fehler} />
 
       {/* Vorschlagslisten für Freitextfelder */}

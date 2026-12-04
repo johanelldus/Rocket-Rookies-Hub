@@ -61,7 +61,7 @@ export function LeistungsBoard() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl text-lila">Leistungen</h1>
+      <h1 className="text-3xl">Leistungen</h1>
       <p className="text-sm text-gray-600">
         Neue Leistungen legst du beim jeweiligen Vertrag auf der{' '}
         <Link to="/partner" className="text-lila underline">

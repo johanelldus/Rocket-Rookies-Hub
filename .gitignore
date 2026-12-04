@@ -8,3 +8,6 @@ dist
 .vscode/*
 !.vscode/extensions.json
 *.tsbuildinfo
+
+# Ablage für Dateien, die eingebaut werden sollen (nicht committen)
+eingang/

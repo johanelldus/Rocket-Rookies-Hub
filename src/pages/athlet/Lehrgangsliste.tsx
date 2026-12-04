@@ -4,6 +4,7 @@ import { istNotfallkontakt, type Athlet, type AthletKontakt } from '../../lib/ty
 import { jahrgang } from '../../lib/athleten'
 import { datumFuerDatei, herunterladen, zuCsv } from '../../lib/export'
 import { eingabe, Fehler, Feld, Karte, knopfPrimaer, knopfSekundaer } from '../../components/Formular'
+import wortmarkeSchwarz from '../../assets/marke/wortmarke-schwarz.png'
 
 type AthletMitKontakten = Athlet & { athlet_kontakt: AthletKontakt[] }
 
@@ -102,7 +103,7 @@ export function Lehrgangsliste() {
     <div className="space-y-4">
       {/* ---------- Bedienung (wird beim Drucken ausgeblendet) ---------- */}
       <div className="space-y-4 print:hidden">
-        <h1 className="text-2xl text-lila">Lehrgangsliste</h1>
+        <h1 className="text-3xl">Lehrgangsliste</h1>
         <Fehler text={fehler} />
 
         <Karte>
@@ -159,15 +160,16 @@ export function Lehrgangsliste() {
             Drucken / als PDF speichern
           </button>
         </div>
-        <h2 className="pt-2 text-lg text-lila">Vorschau</h2>
+        <p className="kicker pt-2">Vorschau</p>
       </div>
 
       {/* ---------- Druckansicht / Vorschau ---------- */}
       <div className="rounded-lg bg-white p-4 shadow-sm print:p-0 print:shadow-none">
-        <div className="mb-3 flex items-end justify-between border-b-4 border-tuerkis pb-2">
+        <div className="mb-3 flex items-end justify-between gap-4 border-b-4 border-tuerkis pb-2">
           <div>
-            <p className="font-marke text-sm font-bold uppercase text-lila">Rocket Rookies</p>
-            <h2 className="text-xl text-lila">{titel || 'Teilnehmerliste'}</h2>
+            <img src={wortmarkeSchwarz} alt="Rocket Rookies" className="mb-2 h-6 w-auto" />
+            <p className="kicker">Teilnehmerliste</p>
+            <h2 className="text-2xl text-schwarz">{titel || 'Lehrgang'}</h2>
           </div>
           <p className="text-xs text-gray-500">
             {teilnehmer.length} Teilnehmer · Stand {new Date().toLocaleDateString('de-DE')}

@@ -74,7 +74,7 @@ export function AthletProfil() {
         <div className="flex flex-wrap items-start gap-4">
           <Foto pfad={athlet.foto_pfad} name={name} groesse="h-20 w-20" />
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl text-lila">{name}</h1>
+            <h1 className="text-3xl">{name}</h1>
             <p className="text-sm text-gray-600">
               {[
                 athlet.geburtsdatum && `Jg. ${jahrgang(athlet.geburtsdatum)} (${alter(athlet.geburtsdatum)} J.)`,

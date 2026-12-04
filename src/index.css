@@ -1,32 +1,60 @@
 @import "tailwindcss";
 
 /*
-  Markenfarben und Schrift.
-  Korolev Condensed: Datei später nach public/fonts/ legen und den @font-face-Block unten aktivieren.
+  Schrift: Barlow Condensed (frei, OFL) als Ersatz für Korolev Condensed.
+  Ein-Font-System laut Markenleitfaden: Light (300) / Medium (500) / Bold (700).
+  Wird mit der App ausgeliefert – keine Verbindung zu Google.
 */
-/*
-@font-face {
-  font-family: "Korolev Condensed";
-  src: url("/Rocket-Rookies-Hub/fonts/korolev-condensed-bold.woff2") format("woff2");
-  font-weight: 700;
-  font-display: swap;
-}
-*/
+@import "@fontsource/barlow-condensed/latin-300.css";
+@import "@fontsource/barlow-condensed/latin-500.css";
+@import "@fontsource/barlow-condensed/latin-700.css";
 
+/* Farben laut Markenleitfaden (Abschnitt 03) */
 @theme {
-  --color-lila: #664c9a;
-  --color-lila-dunkel: #4f3a78;
-  --color-tuerkis: #4cbbb6;
+  --color-schwarz: #191919; /* Primär */
+  --color-tuerkis: #4cbbb6; /* Akzent */
   --color-tuerkis-dunkel: #3a9994;
-  --font-marke: "Korolev Condensed", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --color-lila: #664c9a; /* Akzent */
+  --color-lila-dunkel: #4f3a78;
+  --font-marke: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-sans: "Barlow Condensed", "Arial Narrow", sans-serif;
 }
 
-/* Überschriften: fett, Versalien, schmale Schrift */
-h1, h2, h3 {
-  font-family: var(--font-marke);
+/* Fließtext: Medium, Zeilenhöhe 1,55; etwas größer, weil die Schrift schmal ist */
+html {
+  font-size: 17px;
+}
+body {
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--color-schwarz);
+}
+
+/* Überschriften: durchgehend Versalien und Bold */
+h1, h2, h3, h4, h5 {
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.02em;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+}
+/* Seitentitel: Schwarz */
+h1 {
+  color: var(--color-schwarz);
+}
+/* Rubriken (Kartentitel): Lila */
+h2, h3 {
+  color: var(--color-lila);
+}
+
+@layer components {
+  /* Kicker-Label: Bold, Türkis, Versalien, Sperrung .32 em */
+  .kicker {
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.32em;
+    color: var(--color-tuerkis);
+    font-size: 0.75rem;
+  }
 }
 
 /* Druck (Lehrgangsliste): A4 mit schmalen Rändern, Farben erhalten */
@@ -35,6 +63,9 @@ h1, h2, h3 {
   margin: 12mm;
 }
 @media print {
+  html {
+    font-size: 15px;
+  }
   body {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;

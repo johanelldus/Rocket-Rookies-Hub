@@ -144,7 +144,7 @@ export function LeistungFormular() {
 
   return (
     <form onSubmit={speichern} className="space-y-4">
-      <h1 className="text-2xl text-lila">
+      <h1 className="text-3xl">
         {istNeu ? 'Neue Leistung' : 'Leistung bearbeiten'}
         {ueberschrift && <span className="block text-base normal-case text-gray-500">{ueberschrift}</span>}
       </h1>

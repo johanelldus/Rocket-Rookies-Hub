@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
+import signetWeiss from '../assets/marke/signet-weiss.png'
 
 export function Login() {
   const { session } = useAuth()
@@ -25,11 +26,13 @@ export function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-lila px-4">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-8 bg-schwarz px-4 py-10">
+      <img src={signetWeiss} alt="Rocket Rookies – Biathlon Team Oberwiesenthal" className="h-36 w-36 sm:h-44 sm:w-44" />
       <form onSubmit={anmelden} className="w-full max-w-sm space-y-4 rounded-lg bg-white p-6 shadow-lg">
-        <h1 className="text-2xl text-lila">
-          Rocket Rookies <span className="text-tuerkis">Hub</span>
-        </h1>
+        <div>
+          <p className="kicker">Interner Bereich</p>
+          <h1 className="text-3xl">Rocket Rookies Hub</h1>
+        </div>
         <label className="block">
           <span className="text-sm font-medium">E-Mail</span>
           <input
@@ -56,7 +59,7 @@ export function Login() {
         <button
           type="submit"
           disabled={sendet}
-          className="w-full rounded bg-tuerkis py-2 font-semibold text-white hover:bg-tuerkis-dunkel disabled:opacity-50"
+          className="w-full rounded bg-schwarz py-2 font-bold uppercase tracking-wide text-white hover:bg-lila disabled:opacity-50"
         >
           {sendet ? 'Anmelden …' : 'Anmelden'}
         </button>

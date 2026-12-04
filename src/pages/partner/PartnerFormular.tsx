@@ -84,7 +84,7 @@ export function PartnerFormular() {
 
   return (
     <form onSubmit={speichern} className="space-y-4">
-      <h1 className="text-2xl text-lila">{istNeu ? 'Neuer Partner' : 'Partner bearbeiten'}</h1>
+      <h1 className="text-3xl">{istNeu ? 'Neuer Partner' : 'Partner bearbeiten'}</h1>
       <Fehler text={fehler} />
 
       <Karte>

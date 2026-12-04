@@ -58,7 +58,7 @@ export function KaderUebersicht() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl text-lila">Kader</h1>
+        <h1 className="text-3xl">Kader</h1>
         <div className="flex items-center gap-3">
           <Link to="/lehrgang" className="text-sm text-gray-500 underline hover:text-gray-900">
             Lehrgangsliste

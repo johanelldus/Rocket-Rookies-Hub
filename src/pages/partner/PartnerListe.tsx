@@ -71,7 +71,7 @@ export function PartnerListe() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl text-lila">Partner</h1>
+        <h1 className="text-3xl">Partner</h1>
         <Link to="/partner/neu" className={knopfPrimaer}>
           + Partner
         </Link>

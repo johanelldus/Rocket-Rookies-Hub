@@ -43,9 +43,9 @@ function dringlichkeit(tage: number) {
 
 function Kennzahl({ titel, wert, unter }: { titel: string; wert: ReactNode; unter?: ReactNode }) {
   return (
-    <div className="rounded-lg bg-white p-4 shadow-sm">
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">{titel}</p>
-      <p className="mt-1 font-marke text-3xl font-bold text-lila">{wert}</p>
+    <div className="rounded-lg border-t-4 border-lila bg-white p-4 shadow-sm">
+      <p className="text-xs font-bold uppercase tracking-widest text-gray-500">{titel}</p>
+      <p className="mt-1 text-4xl font-bold text-schwarz">{wert}</p>
       {unter && <p className="mt-0.5 text-xs text-gray-500">{unter}</p>}
     </div>
   )
@@ -125,10 +125,10 @@ export function Start() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl text-lila">Heute im Hub</h1>
+        <p className="kicker">Saison {saison.name}</p>
+        <h1 className="text-3xl">Heute im Hub</h1>
         <p className="text-sm text-gray-500">
-          {new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}{' '}
-          · Saison {saison.name}
+          {new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
         </p>
       </div>
 

@@ -58,7 +58,7 @@ export function Export() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl text-lila">Export & Backup</h1>
+      <h1 className="text-3xl">Export & Backup</h1>
       <Fehler text={fehler} />
 
       <Karte titel="Komplettes Backup">
