@@ -94,6 +94,8 @@ Eine Iteration nach der anderen; nach jeder testen und committen.
 - Athleten: `src/lib/athleten.ts` (Alter, Jahrgang, Vollständigkeits-Ampel: rot = Geburtsdatum/Notfallkontakt/Erziehungsberechtigte bei <18/Bildrechte fehlen oder Ausweis abgelaufen; gelb = sonstige Angaben fehlen). Trainingsgruppe/Kaderstatus/Verein sind Freitext mit Vorschlagslisten (datalist).
 - Notfallkontakt: nur Name + Telefon – E-Mail-Feld wird ausgeblendet, DB-Constraint erzwingt es zusätzlich.
 - Erziehungsberechtigte/r kann per Häkchen `ist_notfallkontakt` zugleich Notfallkontakt sein (Migration 0004). Notfallkontakte immer über `istNotfallkontakt()` aus `typen.ts` ermitteln (wichtig für Ampel und spätere Lehrgangsliste).
+- Bilder: `useSignedUrl` bündelt Link-Anfragen und cached sie 6 h (sessionStorage, wird beim Abmelden geleert). Fotos/Logos vor dem Upload mit `bildVerkleinern()` auf 512 px WebP.
+- **Temporär:** Seite `/fotos-optimieren` (`src/pages/FotosOptimieren.tsx`, Route in `App.tsx`, Link in `KaderUebersicht.tsx`) – nach einmaligem Durchlauf wieder entfernen.
 - Beim Löschen von Partner/Vertrag: Datei-Pfade vorher ermitteln, Dateien erst NACH erfolgreichem DB-Löschen entfernen.
 - Seiten unter `src/pages/<modul>/`, Routen in `src/App.tsx`, Menü in `src/components/Layout.tsx`.
 - Datenzugriff direkt mit `supabase.from(...)` in den Seiten (kein zusätzlicher State-Manager).
