@@ -28,3 +28,15 @@ h1, h2, h3 {
   text-transform: uppercase;
   letter-spacing: 0.02em;
 }
+
+/* Druck (Lehrgangsliste): A4 mit schmalen Rändern, Farben erhalten */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+@media print {
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

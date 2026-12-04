@@ -81,11 +81,12 @@ Eine Iteration nach der anderen; nach jeder testen und committen.
 - [x] Iteration 1 – Sponsoring-Kern: live und getestet (Migrationen 0002 + 0003 ausgeführt). Partnerliste zeigt Laufzeit des aktuellen Vertrags.
 - [x] Iteration 2 – Leistungstracking: live und getestet.
 - [x] Iteration 3 – Athletenprofile + Gegenleistungen Sponsor (auf der Partnerseite je Vertrag): live und getestet. Danach: Häkchen „auch Notfallkontakt“ (0004), Bild-Performance (Bündeln/Cache/Verkleinern; Altbestand einmalig optimiert, Werkzeug wieder entfernt).
-- [ ] Iteration 4 – Startseite „Heute im Hub“: Code fertig und deployed, Test ausstehend. Keine Schema-Änderung.
+- [x] Iteration 4 – Startseite „Heute im Hub“: live und getestet. Offen: Ob `volumen_geld` Jahres- oder Gesamtbetrag ist (aktuell: volle Summe je berührter Saison).
+- [ ] Iteration 5 – Absicherung und Exporte: Code fertig und deployed; Migration 0005 ausführen + Keepalive-Workflow testen ausstehend.
 
 ## Konventionen im Code
 
-- Migrationen: `0001_basis.sql` (updated_at-Funktion, Buckets, Storage-Policies), `0002_schema.sql` (komplettes MVP-Schema inkl. View `fristen`). `0003_rechte.sql` (GRANTs), `0004_…` (Häkchen „auch Notfallkontakt“). Neue Änderungen immer als neue Datei `000X_….sql`, bestehende nicht nachträglich ändern.
+- Migrationen: `0001_basis.sql` (updated_at-Funktion, Buckets, Storage-Policies), `0002_schema.sql` (komplettes MVP-Schema inkl. View `fristen`). `0003_rechte.sql` (GRANTs), `0004_…` (Häkchen „auch Notfallkontakt“), `0005_ping.sql` (Funktion `ping()` für Keepalive, einzige Freigabe an `anon`). Neue Änderungen immer als neue Datei `000X_….sql`, bestehende nicht nachträglich ändern.
 - **Jede neue Tabelle/View braucht ein `grant … to authenticated`** (nie an `anon`) – das Supabase-Projekt gibt neue Tabellen nicht automatisch frei, sonst „permission denied for table …“. RLS regelt dann die Zeilen.
 - Typen: `src/lib/typen.ts` von Hand passend zum Schema pflegen (keine Codegenerierung). Stufen-Beträge stehen dort, nicht in der DB.
 - Dateien: `src/lib/dateien.ts` (`dateiHochladen`, `dateiLoeschen`, `useSignedUrl`, `dateiOeffnen`). Pfade beginnen immer mit `<user-id>/…` – sonst greifen die Storage-Policies nicht.
@@ -98,6 +99,9 @@ Eine Iteration nach der anderen; nach jeder testen und committen.
 - Bilder: `useSignedUrl` bündelt Link-Anfragen und cached sie 6 h (sessionStorage, wird beim Abmelden geleert). Fotos/Logos vor dem Upload mit `bildVerkleinern()` auf 512 px WebP.
 - Saison: `src/lib/saison.ts` – 1. Mai bis 30. April. Sponsoringvolumen der Saison = Summe `volumen_geld` aller Verträge, deren Laufzeit die Saison berührt (nicht anteilig). Erfüllungsquote gesamt = über die Leistungen dieser Verträge.
 - Startseite `src/pages/Start.tsx`: Zeitfenster als Konstanten oben (14 Tage Leistungen, 90 Tage Fristen; Farben ≤30 rot / ≤60 gelb / sonst türkis). Fristen kommen aus der View `fristen`; Leistungen ≤14 Tage werden dort nicht doppelt gezeigt; Vergangenes nur bei offenen Gegenleistungen und abgelaufenen Ausweisen.
+- Export: `src/pages/Export.tsx` (JSON-Komplettbackup + CSV je Tabelle; Tabellenliste `TABELLEN` bei neuen Tabellen ergänzen). CSV-Helfer `src/lib/export.ts` (Semikolon, UTF-8-BOM für Excel).
+- Lehrgangsliste `src/pages/athlet/Lehrgangsliste.tsx`: CSV + Druckansicht (PDF über Browser-Druck, keine PDF-Bibliothek). Layout blendet Kopf/Menü mit `print:hidden` aus.
+- Keepalive: `.github/workflows/keepalive.yml` ruft Mo + Do `rpc/ping` auf. GitHub deaktiviert geplante Workflows nach 60 Tagen ohne Repo-Aktivität → dann in „Actions“ wieder aktivieren.
 - Beim Löschen von Partner/Vertrag: Datei-Pfade vorher ermitteln, Dateien erst NACH erfolgreichem DB-Löschen entfernen.
 - Seiten unter `src/pages/<modul>/`, Routen in `src/App.tsx`, Menü in `src/components/Layout.tsx`.
 - Datenzugriff direkt mit `supabase.from(...)` in den Seiten (kein zusätzlicher State-Manager).
