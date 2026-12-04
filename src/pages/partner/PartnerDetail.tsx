@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
-import { stufeLabel, type Partner, type PartnerKontakt, type Vertrag } from '../../lib/typen'
+import { stufeLabel, type Leistung, type Partner, type PartnerKontakt, type Vertrag } from '../../lib/typen'
 import { datum, euro, tageAbziehen } from '../../lib/format'
 import { dateiLoeschen, dateiOeffnen } from '../../lib/dateien'
 import { Fehler, Karte, knopfGefahr, knopfSekundaer, StatusBadge } from '../../components/Formular'
 import { Logo } from '../../components/Logo'
 import { KontaktBereich } from './KontaktBereich'
+import { LeistungListe } from '../../components/LeistungListe'
+import { Quote } from '../../components/Quote'
+import { nachweiseLoeschen, nachweisPfadeVonVertraegen } from '../../lib/leistungen'
 
 /** Letzter Tag, an dem noch gekündigt werden kann */
 function letzterKuendigungstag(v: Vertrag): string | null {
@@ -20,10 +23,11 @@ export function PartnerDetail() {
   const [partner, setPartner] = useState<Partner | null>(null)
   const [kontakte, setKontakte] = useState<PartnerKontakt[]>([])
   const [vertraege, setVertraege] = useState<Vertrag[]>([])
+  const [leistungen, setLeistungen] = useState<Leistung[]>([])
   const [fehler, setFehler] = useState<string | null>(null)
 
   const laden = useCallback(async () => {
-    const [p, k, v] = await Promise.all([
+    const [p, k, v, l] = await Promise.all([
       supabase.from('partner').select('*').eq('id', id).single(),
       supabase
         .from('partner_kontakt')
@@ -32,13 +36,20 @@ export function PartnerDetail() {
         .order('ist_hauptkontakt', { ascending: false })
         .order('name'),
       supabase.from('vertrag').select('*').eq('partner_id', id).order('beginn', { ascending: false }),
+      supabase.from('leistung').select('*').eq('partner_id', id).order('faellig_am', { nullsFirst: false }),
     ])
-    const err = p.error ?? k.error ?? v.error
+    const err = p.error ?? k.error ?? v.error ?? l.error
     if (err) return setFehler(err.message)
     setPartner(p.data as Partner)
     setKontakte(k.data as PartnerKontakt[])
     setVertraege(v.data as Vertrag[])
+    setLeistungen(l.data as Leistung[])
   }, [id])
+
+  /** Nach Status-Klick o. Ä. nur die geänderte Leistung ersetzen */
+  function leistungAktualisiert(neu: Leistung) {
+    setLeistungen((alt) => alt.map((x) => (x.id === neu.id ? neu : x)))
+  }
 
   useEffect(() => {
     laden()
@@ -47,9 +58,12 @@ export function PartnerDetail() {
   async function partnerLoeschen() {
     if (!partner) return
     if (!confirm(`Partner „${partner.name}“ mit allen Kontakten, Verträgen und Leistungen endgültig löschen?`)) return
+    // Nachweis-Pfade vorher merken (nach dem Löschen sind die Leistungen weg)
+    const nachweise = await nachweisPfadeVonVertraegen(vertraege.map((v) => v.id))
     const { error } = await supabase.from('partner').delete().eq('id', partner.id)
     if (error) return setFehler(error.message)
     // Zugehörige Dateien aufräumen
+    await nachweiseLoeschen(nachweise)
     await dateiLoeschen('logos', partner.logo_pfad)
     for (const v of vertraege) await dateiLoeschen('vertraege', v.pdf_pfad)
     navigate('/partner')
@@ -74,6 +88,9 @@ export function PartnerDetail() {
               <StatusBadge status={partner.status} />
               <span>{stufeLabel(partner.stufe)}</span>
               {partner.branche && <span>· {partner.branche}</span>}
+            </div>
+            <div className="mt-2">
+              <Quote leistungen={leistungen} />
             </div>
             {partner.website && (
               <a href={partner.website} target="_blank" rel="noreferrer" className="mt-1 block text-sm text-lila underline">
@@ -102,36 +119,62 @@ export function PartnerDetail() {
         }
       >
         {vertraege.length === 0 && <p className="text-sm text-gray-500">Noch keine Verträge.</p>}
-        <ul className="divide-y divide-gray-100">
-          {vertraege.map((v) => (
-            <li key={v.id} className="flex flex-wrap items-start justify-between gap-2 py-3 text-sm">
-              <div className="space-y-0.5">
-                <p className="font-semibold">
-                  {v.typ}: {datum(v.beginn)} – {datum(v.ende)}
-                </p>
-                <p className="text-gray-600">
-                  {euro(v.volumen_geld)}
-                  {v.volumen_sach && ` + Sachleistung: ${v.volumen_sach}`}
-                </p>
-                {letzterKuendigungstag(v) && (
-                  <p className="text-gray-600">
-                    Kündigen bis {datum(letzterKuendigungstag(v))} ({v.kuendigungsfrist_tage} Tage Frist)
-                  </p>
-                )}
-                {v.verlaengerungsoption && <p className="text-gray-600">Verlängerungsoption</p>}
-              </div>
-              <div className="flex gap-3">
-                {v.pdf_pfad && (
-                  <button onClick={() => dateiOeffnen('vertraege', v.pdf_pfad!)} className="text-lila underline">
-                    PDF
-                  </button>
-                )}
-                <Link to={`/vertrag/${v.id}`} className="text-gray-500 hover:text-gray-900">
-                  Bearbeiten
-                </Link>
-              </div>
-            </li>
-          ))}
+        <ul className="divide-y divide-gray-200">
+          {vertraege.map((v) => {
+            const leistungenDesVertrags = leistungen.filter((l) => l.vertrag_id === v.id)
+            return (
+              <li key={v.id} className="py-4">
+                <div className="flex flex-wrap items-start justify-between gap-2 text-sm">
+                  <div className="space-y-0.5">
+                    <p className="font-semibold">
+                      {v.typ}: {datum(v.beginn)} – {datum(v.ende)}
+                    </p>
+                    <p className="text-gray-600">
+                      {euro(v.volumen_geld)}
+                      {v.volumen_sach && ` + Sachleistung: ${v.volumen_sach}`}
+                    </p>
+                    {letzterKuendigungstag(v) && (
+                      <p className="text-gray-600">
+                        Kündigen bis {datum(letzterKuendigungstag(v))} ({v.kuendigungsfrist_tage} Tage Frist)
+                      </p>
+                    )}
+                    {v.verlaengerungsoption && <p className="text-gray-600">Verlängerungsoption</p>}
+                  </div>
+                  <div className="flex gap-3">
+                    {v.pdf_pfad && (
+                      <button onClick={() => dateiOeffnen('vertraege', v.pdf_pfad!)} className="text-lila underline">
+                        PDF
+                      </button>
+                    )}
+                    <Link to={`/vertrag/${v.id}`} className="text-gray-500 hover:text-gray-900">
+                      Bearbeiten
+                    </Link>
+                  </div>
+                </div>
+
+                {/* Leistungen dieses Vertrags */}
+                <div className="mt-3 rounded bg-gray-50 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm text-lila">Leistungen</h3>
+                    <div className="flex items-center gap-4">
+                      <Quote leistungen={leistungenDesVertrags} kompakt />
+                      <Link
+                        to={`/vertrag/${v.id}/leistung/neu`}
+                        className="text-sm font-semibold text-tuerkis-dunkel"
+                      >
+                        + Leistung
+                      </Link>
+                    </div>
+                  </div>
+                  <LeistungListe
+                    leistungen={leistungenDesVertrags}
+                    aktualisiert={leistungAktualisiert}
+                    fehler={setFehler}
+                  />
+                </div>
+              </li>
+            )
+          })}
         </ul>
       </Karte>
 

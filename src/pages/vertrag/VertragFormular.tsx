@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase'
 import { VERTRAG_TYPEN, type Vertrag } from '../../lib/typen'
 import { leerZuNull, zahlAusEingabe } from '../../lib/format'
 import { dateiHochladen, dateiLoeschen, dateiOeffnen } from '../../lib/dateien'
+import { nachweiseLoeschen, nachweisPfadeVonVertraegen } from '../../lib/leistungen'
 import { eingabe, Feld, Fehler, Karte, knopfGefahr, knopfPrimaer, knopfSekundaer } from '../../components/Formular'
 
 /**
@@ -110,9 +111,11 @@ export function VertragFormular() {
 
   async function loeschen() {
     if (!confirm('Vertrag mit allen zugehörigen Leistungen endgültig löschen?')) return
+    const nachweise = await nachweisPfadeVonVertraegen([id!])
     const { error } = await supabase.from('vertrag').delete().eq('id', id)
     if (error) return setFehler(error.message)
     await dateiLoeschen('vertraege', pdfPfad)
+    await nachweiseLoeschen(nachweise)
     navigate(`/partner/${partnerId}`)
   }
 

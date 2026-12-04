@@ -63,3 +63,36 @@ export function stufeLabel(stufe: PartnerStufe | null): string {
   const eintrag = PARTNER_STUFEN.find((s) => s.wert === stufe)
   return eintrag?.betrag ? `${stufe} (${eintrag.betrag.toLocaleString('de-DE')} €)` : stufe
 }
+
+export const LEISTUNG_KATEGORIEN = [
+  'Logo/Branding',
+  'Social Media',
+  'Presse/Website',
+  'Event/Promo',
+  'Athletenauftritt',
+  'Reporting',
+  'Sonstiges',
+] as const
+export type LeistungKategorie = (typeof LEISTUNG_KATEGORIEN)[number]
+
+export const LEISTUNG_STATUS = ['offen', 'in Arbeit', 'erledigt'] as const
+export type LeistungStatus = (typeof LEISTUNG_STATUS)[number]
+
+/** Eine Leistung, die wir dem Sponsor vertraglich schulden */
+export type Leistung = Basis & {
+  vertrag_id: string
+  partner_id: string
+  titel: string
+  kategorie: LeistungKategorie
+  soll_anzahl: number
+  ist_anzahl: number
+  faellig_am: string | null
+  status: LeistungStatus
+  nachweis_pfad: string | null
+  nachweis_link: string | null
+  athlet_id: string | null
+  notizen: string | null
+}
+
+/** Minimale Athletendaten für Auswahllisten */
+export type AthletKurz = { id: string; vorname: string; nachname: string }

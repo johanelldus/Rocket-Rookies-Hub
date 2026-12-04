@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthProvider'
 const MENUE = [
   { pfad: '/', label: 'Start' },
   { pfad: '/partner', label: 'Partner' },
+  { pfad: '/leistungen', label: 'Leistungen' },
 ]
 
 export function Layout() {

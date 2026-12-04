@@ -5,10 +5,12 @@ import { PARTNER_STATUS, PARTNER_STUFEN, stufeLabel, type Partner } from '../../
 import { datum } from '../../lib/format'
 import { eingabe, Fehler, knopfPrimaer, StatusBadge } from '../../components/Formular'
 import { Logo } from '../../components/Logo'
+import { Quote } from '../../components/Quote'
+import type { LeistungStatus } from '../../lib/typen'
 
 // Partner + Laufzeiten seiner Verträge
 type Laufzeit = { beginn: string | null; ende: string | null }
-type PartnerMitVertraegen = Partner & { vertrag: Laufzeit[] }
+type PartnerMitVertraegen = Partner & { vertrag: Laufzeit[]; leistung: { status: LeistungStatus }[] }
 
 /**
  * Aktueller Vertrag eines Partners:
@@ -46,7 +48,7 @@ export function PartnerListe() {
   useEffect(() => {
     supabase
       .from('partner')
-      .select('*, vertrag(beginn, ende)')
+      .select('*, vertrag(beginn, ende), leistung(status)')
       .order('name')
       .then(({ data, error }) => {
         if (error) setFehler(error.message)
@@ -105,6 +107,9 @@ export function PartnerListe() {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{p.name}</p>
                 <p className="truncate text-sm text-gray-500">{stufeLabel(p.stufe)}</p>
+              </div>
+              <div className="hidden sm:block">
+                <Quote leistungen={p.leistung} kompakt />
               </div>
               <div className="text-right text-sm">
                 <StatusBadge status={p.status} />
