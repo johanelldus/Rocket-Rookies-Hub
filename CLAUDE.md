@@ -79,7 +79,8 @@ Eine Iteration nach der anderen; nach jeder testen und committen.
 
 - [x] Iteration 0 – Setup: live unter https://johanelldus.github.io/Rocket-Rookies-Hub/, Login getestet.
 - [x] Iteration 1 – Sponsoring-Kern: live und getestet (Migrationen 0002 + 0003 ausgeführt). Partnerliste zeigt Laufzeit des aktuellen Vertrags.
-- [ ] Iteration 2 – Leistungstracking: Code fertig und deployed, Test ausstehend. Keine Schema-Änderung.
+- [x] Iteration 2 – Leistungstracking: live und getestet.
+- [ ] Iteration 3 – Athletenprofile + Gegenleistungen Sponsor (auf Wunsch vorgezogen, auf der Partnerseite je Vertrag): Code fertig und deployed, Test ausstehend. Keine Schema-Änderung.
 
 ## Konventionen im Code
 
@@ -90,6 +91,8 @@ Eine Iteration nach der anderen; nach jeder testen und committen.
 - Formular-Bausteine und Button-Klassen: `src/components/Formular.tsx`.
 - Hilfsfunktionen für Datum/Euro/Zahleneingabe: `src/lib/format.ts`.
 - Leistungen: `src/lib/leistungen.ts` (Erfüllungsquote = erledigte / alle Leistungen; Ist/Soll nur als Fortschritt angezeigt), Liste `src/components/LeistungListe.tsx` (Status-Klick, +1), Balken `src/components/Quote.tsx`.
+- Athleten: `src/lib/athleten.ts` (Alter, Jahrgang, Vollständigkeits-Ampel: rot = Geburtsdatum/Notfallkontakt/Erziehungsberechtigte bei <18/Bildrechte fehlen oder Ausweis abgelaufen; gelb = sonstige Angaben fehlen). Trainingsgruppe/Kaderstatus/Verein sind Freitext mit Vorschlagslisten (datalist).
+- Notfallkontakt: nur Name + Telefon – E-Mail-Feld wird ausgeblendet, DB-Constraint erzwingt es zusätzlich.
 - Beim Löschen von Partner/Vertrag: Datei-Pfade vorher ermitteln, Dateien erst NACH erfolgreichem DB-Löschen entfernen.
 - Seiten unter `src/pages/<modul>/`, Routen in `src/App.tsx`, Menü in `src/components/Layout.tsx`.
 - Datenzugriff direkt mit `supabase.from(...)` in den Seiten (kein zusätzlicher State-Manager).

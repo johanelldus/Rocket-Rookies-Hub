@@ -7,6 +7,7 @@ const MENUE = [
   { pfad: '/', label: 'Start' },
   { pfad: '/partner', label: 'Partner' },
   { pfad: '/leistungen', label: 'Leistungen' },
+  { pfad: '/athleten', label: 'Kader' },
 ]
 
 export function Layout() {

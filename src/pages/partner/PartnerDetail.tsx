@@ -1,12 +1,23 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
-import { stufeLabel, type Leistung, type Partner, type PartnerKontakt, type Vertrag } from '../../lib/typen'
+import {
+  stufeLabel,
+  type GegenleistungSponsor,
+  type Leistung,
+  type Partner,
+  type PartnerKontakt,
+  type Vertrag,
+} from '../../lib/typen'
 import { datum, euro, tageAbziehen } from '../../lib/format'
 import { dateiLoeschen, dateiOeffnen } from '../../lib/dateien'
 import { Fehler, Karte, knopfGefahr, knopfSekundaer, StatusBadge } from '../../components/Formular'
 import { Logo } from '../../components/Logo'
 import { KontaktBereich } from './KontaktBereich'
+import { GegenleistungBereich } from './GegenleistungBereich'
+
+// Vertrag inkl. der Gegenleistungen des Sponsors
+type VertragMitGegenleistungen = Vertrag & { gegenleistung_sponsor: GegenleistungSponsor[] }
 import { LeistungListe } from '../../components/LeistungListe'
 import { Quote } from '../../components/Quote'
 import { nachweiseLoeschen, nachweisPfadeVonVertraegen } from '../../lib/leistungen'
@@ -22,7 +33,7 @@ export function PartnerDetail() {
   const navigate = useNavigate()
   const [partner, setPartner] = useState<Partner | null>(null)
   const [kontakte, setKontakte] = useState<PartnerKontakt[]>([])
-  const [vertraege, setVertraege] = useState<Vertrag[]>([])
+  const [vertraege, setVertraege] = useState<VertragMitGegenleistungen[]>([])
   const [leistungen, setLeistungen] = useState<Leistung[]>([])
   const [fehler, setFehler] = useState<string | null>(null)
 
@@ -35,14 +46,19 @@ export function PartnerDetail() {
         .eq('partner_id', id)
         .order('ist_hauptkontakt', { ascending: false })
         .order('name'),
-      supabase.from('vertrag').select('*').eq('partner_id', id).order('beginn', { ascending: false }),
+      supabase
+        .from('vertrag')
+        .select('*, gegenleistung_sponsor(*)')
+        .eq('partner_id', id)
+        .order('beginn', { ascending: false })
+        .order('faellig_am', { referencedTable: 'gegenleistung_sponsor', nullsFirst: false }),
       supabase.from('leistung').select('*').eq('partner_id', id).order('faellig_am', { nullsFirst: false }),
     ])
     const err = p.error ?? k.error ?? v.error ?? l.error
     if (err) return setFehler(err.message)
     setPartner(p.data as Partner)
     setKontakte(k.data as PartnerKontakt[])
-    setVertraege(v.data as Vertrag[])
+    setVertraege(v.data as VertragMitGegenleistungen[])
     setLeistungen(l.data as Leistung[])
   }, [id])
 
@@ -172,6 +188,13 @@ export function PartnerDetail() {
                     fehler={setFehler}
                   />
                 </div>
+
+                {/* Was der Sponsor uns aus diesem Vertrag schuldet */}
+                <GegenleistungBereich
+                  vertragId={v.id}
+                  gegenleistungen={v.gegenleistung_sponsor}
+                  geaendert={laden}
+                />
               </li>
             )
           })}

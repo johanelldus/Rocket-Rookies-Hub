@@ -96,3 +96,46 @@ export type Leistung = Basis & {
 
 /** Minimale Athletendaten für Auswahllisten */
 export type AthletKurz = { id: string; vorname: string; nachname: string }
+
+/** Was der Sponsor uns schuldet (Zahlung, Fahrzeug, Material …) */
+export type GegenleistungSponsor = Basis & {
+  vertrag_id: string
+  was: string
+  betrag: number | null
+  faellig_am: string | null
+  eingegangen: boolean
+  notizen: string | null
+}
+
+export const ATHLET_KONTAKT_TYPEN = ['Athlet', 'Erziehungsberechtigte/r', 'Notfallkontakt'] as const
+export type AthletKontaktTyp = (typeof ATHLET_KONTAKT_TYPEN)[number]
+
+/** Athlet/in – bewusst ohne Gesundheitsdaten */
+export type Athlet = Basis & {
+  vorname: string
+  nachname: string
+  geburtsdatum: string | null
+  foto_pfad: string | null
+  verein: string | null
+  schule_ausbildung: string | null
+  trainingsgruppe: string | null
+  kaderstatus: string | null
+  disziplin: string | null
+  schiesshand: 'links' | 'rechts' | null
+  lizenznummer: string | null
+  groesse_bekleidung: string | null
+  groesse_rennanzug: string | null
+  ausweis_gueltig_bis: string | null
+  bildrechte_einwilligung: boolean
+  bildrechte_datum: string | null
+  aktiv: boolean
+  notizen: string | null
+}
+
+export type AthletKontakt = Basis & {
+  athlet_id: string
+  typ: AthletKontaktTyp
+  name: string
+  telefon: string | null
+  email: string | null // bei Notfallkontakt immer leer (nur Name + Telefon)
+}
