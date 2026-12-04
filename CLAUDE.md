@@ -1,0 +1,82 @@
+# Rocket Rookies Hub
+
+Interne Web-App für die Teamleitung der **Rocket Rookies** (Biathlon-Nachwuchsteam am Bundesstützpunkt Oberwiesenthal, Träger: Olympiaförderkreis Leistungszentrum Oberwiesenthal e.V.).
+
+Zwei Module auf einer gemeinsamen Datenbank:
+
+1. **Sponsoring-Dashboard**: Partner, Ansprechpartner, Sponsorenverträge, Tracking der vertraglich zugesagten Gegenleistungen (Fälligkeit, Status, Nachweis).
+2. **Athletenprofile**: Profile der ca. 17 Athletinnen und Athleten (Stammdaten, Kontakte, Organisatorisches, Fristen).
+
+- Einziger Nutzer vorerst: Johan (Teamleitung). Datenmodell muss spätere Rollen (Trainer, Geschäftsführung) ohne Umbau zulassen.
+- Oberflächensprache: **Deutsch**. Commit-Messages: **Deutsch**.
+
+## Festlegungen
+
+- Nur Rocket Rookies, **keine Elldus-Einzelathleten**.
+- **Keine Gesundheitsdaten** (keine Allergien, Sportmedizin o. Ä.). Notfallkontakt = nur Name + Telefon.
+- **Athletenverträge nicht** im Hub. Sponsorenverträge schon.
+- **Kostenlos**: Supabase Free + GitHub Pages.
+
+## Stack
+
+- React + TypeScript + Vite
+- React Router mit **HashRouter** (GitHub Pages kann keine Server-Rewrites)
+- Tailwind CSS
+- `@supabase/supabase-js` (Datenbank, Auth, Storage)
+- Hosting: GitHub Pages, Deployment per GitHub Actions bei jedem Push auf `main`; `base` in `vite.config.ts` = `/Rocket-Rookies-Hub/`
+- Design: Lila `#664C9A`, Türkis `#4CBBB6`; Überschriften fett in Versalien; Schrift Korolev Condensed (falls Datei bereitgestellt), sonst schmale Systemschrift als Fallback. Schlicht, funktional, mobil gut nutzbar.
+
+## Sicherheit und Datenschutz (verbindlich)
+
+- Repo ist **öffentlich** → **keine echten Daten** in Code, Seeds oder Commits. Testdaten nur fiktiv.
+- Supabase-URL und Anon-Key nur über Umgebungsvariablen (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`): lokal `.env.local`, beim Deployment GitHub Actions Secrets. `.env*` steht in `.gitignore` (außer `.env.example` ohne Werte).
+- **Niemals den `service_role`-Key** im Frontend oder im Repo.
+- Supabase Auth mit E-Mail + Passwort, **öffentliche Registrierung deaktiviert** (Nutzer werden im Supabase-Dashboard angelegt).
+- **RLS auf jeder Tabelle**: jede Tabelle hat `owner_id uuid default auth.uid()`; Policies erlauben Lesen/Schreiben nur bei `owner_id = auth.uid()`.
+- Storage-Buckets `logos`, `vertraege`, `nachweise`, `athleten-fotos` sind **privat**; Zugriff nur über Signed URLs; gleiche Owner-Regel (Pfad beginnt mit der User-ID).
+- Supabase-Region: Frankfurt (EU).
+- Kontaktdaten Minderjähriger → Datensparsamkeit, nur die unten definierten Felder.
+
+## Datenmodell (MVP)
+
+Schema als SQL-Migrationen in `supabase/migrations/`. Feldnamen deutsch, snake_case. Jede Tabelle zusätzlich: `id uuid pk`, `owner_id`, `created_at`, `updated_at`.
+
+| Tabelle | Felder |
+| --- | --- |
+| `partner` | name, branche, website, logo_pfad, stufe (Enum: Startschuss-Partner 1.500 €, Loipenpartner 3.000 €, Visierpartner 5.000 €, Nullrunden-Partner 10.000 €, Einzelpartner, Hauptsponsor), status (Enum: Interessent, in Verhandlung, aktiv, ausgelaufen), notizen |
+| `partner_kontakt` | partner_id, name, rolle, email, telefon, ist_hauptkontakt |
+| `vertrag` | partner_id, typ (Enum: Hauptvertrag, Teilvertrag), beginn, ende, kuendigungsfrist_tage, volumen_geld (numeric, €), volumen_sach (Text), verlaengerungsoption (bool), pdf_pfad, notizen |
+| `leistung` | vertrag_id, partner_id, titel, kategorie (Enum: Logo/Branding, Social Media, Presse/Website, Event/Promo, Athletenauftritt, Reporting, Sonstiges), soll_anzahl, ist_anzahl, faellig_am, status (Enum: offen, in Arbeit, erledigt), nachweis_pfad, nachweis_link, athlet_id (optional), notizen |
+| `gegenleistung_sponsor` | vertrag_id, was (z. B. Zahlung, Fahrzeug, Material), betrag, faellig_am, eingegangen (bool), notizen |
+| `athlet` | vorname, nachname, geburtsdatum, foto_pfad, verein, schule_ausbildung, trainingsgruppe, kaderstatus, disziplin, schiesshand (links/rechts), lizenznummer, groesse_bekleidung, groesse_rennanzug, ausweis_gueltig_bis, bildrechte_einwilligung (bool), bildrechte_datum, aktiv (bool), notizen |
+| `athlet_kontakt` | athlet_id, typ (Enum: Athlet, Erziehungsberechtigte/r, Notfallkontakt), name, telefon, email |
+
+**View `fristen`** (Union aller anstehenden Termine): Vertragsende, letzter Kündigungstag (`ende - kuendigungsfrist_tage`), Leistungen (`faellig_am`, nicht erledigt), Sponsor-Gegenleistungen (nicht eingegangen), Ausweis/Reisepass, Geburtstage. Die View muss mit `security_invoker = true` angelegt werden, damit RLS greift.
+
+**Erfüllungsquote je Vertrag** = erledigte Leistungen / alle Leistungen (alternativ Σ ist_anzahl / Σ soll_anzahl).
+
+## Bau-Reihenfolge
+
+Eine Iteration nach der anderen; nach jeder testen und committen.
+
+0. **Setup**: Vite-Projekt, Tailwind, Supabase-Client, Login-Seite, geschützte Routen, GitHub-Actions-Deployment auf Pages. Ziel: Login funktioniert live.
+1. **Sponsoring-Kern**: Partnerliste (Stufe, Status, Vertragsende), Partner-Detailseite mit Ansprechpartnern, Verträge anlegen/bearbeiten, PDF-Upload, Logo-Upload.
+2. **Leistungstracking**: Leistungen pro Vertrag; Leistungsboard über alle Partner (sortiert nach Fälligkeit, Filter Partner/Status/Kategorie); Status per Klick; Nachweis hochladen/verlinken; Erfüllungsquote je Partner.
+3. **Athletenprofile**: Kaderübersicht (Kacheln/Tabelle, Filter Trainingsgruppe/Jahrgang/Kaderstatus), Profilseite mit Reitern (Stammdaten, Organisatorisches, Kontakte, Notizen), Vollständigkeits-Ampel.
+4. **Startseite „Heute im Hub“**: fällige Leistungen nächste 14 Tage, Fristen nächste 90 Tage (Farbe nach 30/60/90), Athleten mit fehlenden Angaben, Kennzahlen (aktive Partner, Sponsoringvolumen der Saison, Erfüllungsquote gesamt).
+5. **Absicherung und Exporte**: Backup-Button (alle Tabellen als CSV/JSON), Lehrgangs-Teilnehmerliste als CSV/PDF (Name, Jahrgang, Notfallkontakt, Größen), wöchentlicher GitHub-Actions-Ping an Supabase gegen Inaktivitäts-Pause.
+
+**Später (nicht jetzt):** Partner-Report als PDF, Akquise-Pipeline, Kontakthistorie, Ergebnisse aus Zeitmessungs-App, Rollen für Trainer/GF.
+
+## Arbeitsweise
+
+- Vor größeren Entscheidungen (neue Bibliothek, Schema-Änderung) kurz erklären und abstimmen.
+- Kleine, nachvollziehbare Commits mit deutschen Commit-Messages.
+- Für Klick-Schritte in Supabase/GitHub (Projekt, Secrets, Auth, Pages) eine kurze Schritt-für-Schritt-Anleitung liefern.
+- Code verständlich halten – Johan pflegt die App später selbst weiter. Lieber einfach und explizit als clever.
+
+## Projektstand
+
+- [x] Iteration 0 – Setup: Code fertig (Repo: github.com/johanelldus/Rocket-Rookies-Hub, base `/Rocket-Rookies-Hub/`). Live-Test des Logins steht aus.
+- Storage-Konvention: Dateipfade beginnen immer mit `<user-id>/…` (Policies in `0001_basis.sql`).
+- Korolev Condensed: Schriftdatei folgt später → `public/fonts/`, `@font-face` in `src/index.css` aktivieren.

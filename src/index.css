@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/*
+  Markenfarben und Schrift.
+  Korolev Condensed: Datei später nach public/fonts/ legen und den @font-face-Block unten aktivieren.
+*/
+/*
+@font-face {
+  font-family: "Korolev Condensed";
+  src: url("/Rocket-Rookies-Hub/fonts/korolev-condensed-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+*/
+
+@theme {
+  --color-lila: #664c9a;
+  --color-lila-dunkel: #4f3a78;
+  --color-tuerkis: #4cbbb6;
+  --color-tuerkis-dunkel: #3a9994;
+  --font-marke: "Korolev Condensed", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+}
+
+/* Überschriften: fett, Versalien, schmale Schrift */
+h1, h2, h3 {
+  font-family: var(--font-marke);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
