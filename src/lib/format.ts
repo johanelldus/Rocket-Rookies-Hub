@@ -30,3 +30,17 @@ export function tageAbziehen(iso: string, tage: number): string {
   const [j, m, t] = iso.split('-').map(Number)
   return new Date(Date.UTC(j, m - 1, t - tage)).toISOString().slice(0, 10)
 }
+
+/** ISO-Datum plus n Tage (zeitzonensicher) */
+export function tageAddieren(iso: string, tage: number): string {
+  return tageAbziehen(iso, -tage)
+}
+
+/** Anzahl Tage von `von` bis `bis` (beides ISO-Datum); negativ = in der Vergangenheit */
+export function tageZwischen(von: string, bis: string): number {
+  const utc = (iso: string) => {
+    const [j, m, t] = iso.split('-').map(Number)
+    return Date.UTC(j, m - 1, t)
+  }
+  return Math.round((utc(bis) - utc(von)) / 86_400_000)
+}
