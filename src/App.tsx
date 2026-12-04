@@ -13,7 +13,6 @@ import { LeistungFormular } from './pages/leistung/LeistungFormular'
 import { KaderUebersicht } from './pages/athlet/KaderUebersicht'
 import { AthletProfil } from './pages/athlet/AthletProfil'
 import { AthletFormular } from './pages/athlet/AthletFormular'
-import { FotosOptimieren } from './pages/FotosOptimieren' // einmaliges Werkzeug
 
 // HashRouter: URLs sehen aus wie .../#/partner – nötig, weil GitHub Pages keine Server-Rewrites kann.
 export default function App() {
@@ -42,7 +41,6 @@ export default function App() {
               <Route path="/athleten/neu" element={<AthletFormular />} />
               <Route path="/athleten/:id" element={<AthletProfil />} />
               <Route path="/athleten/:id/bearbeiten" element={<AthletFormular />} />
-              <Route path="/fotos-optimieren" element={<FotosOptimieren />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

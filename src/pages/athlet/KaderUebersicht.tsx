@@ -59,15 +59,9 @@ export function KaderUebersicht() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl text-lila">Kader</h1>
-        <div className="flex items-center gap-3">
-          {/* Einmaliges Werkzeug – nach Gebrauch wieder entfernen */}
-          <Link to="/fotos-optimieren" className="text-sm text-gray-500 underline hover:text-gray-900">
-            Fotos optimieren
-          </Link>
-          <Link to="/athleten/neu" className={knopfPrimaer}>
-            + Athlet/in
-          </Link>
-        </div>
+        <Link to="/athleten/neu" className={knopfPrimaer}>
+          + Athlet/in
+        </Link>
       </div>
 
       <div className="grid gap-2 sm:grid-cols-4">

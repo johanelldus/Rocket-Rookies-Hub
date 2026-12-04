@@ -80,7 +80,7 @@ Eine Iteration nach der anderen; nach jeder testen und committen.
 - [x] Iteration 0 – Setup: live unter https://johanelldus.github.io/Rocket-Rookies-Hub/, Login getestet.
 - [x] Iteration 1 – Sponsoring-Kern: live und getestet (Migrationen 0002 + 0003 ausgeführt). Partnerliste zeigt Laufzeit des aktuellen Vertrags.
 - [x] Iteration 2 – Leistungstracking: live und getestet.
-- [ ] Iteration 3 – Athletenprofile + Gegenleistungen Sponsor (auf Wunsch vorgezogen, auf der Partnerseite je Vertrag): Code fertig und deployed, Test ausstehend. Keine Schema-Änderung.
+- [x] Iteration 3 – Athletenprofile + Gegenleistungen Sponsor (auf der Partnerseite je Vertrag): live und getestet. Danach: Häkchen „auch Notfallkontakt“ (0004), Bild-Performance (Bündeln/Cache/Verkleinern; Altbestand einmalig optimiert, Werkzeug wieder entfernt).
 
 ## Konventionen im Code
 
@@ -95,7 +95,6 @@ Eine Iteration nach der anderen; nach jeder testen und committen.
 - Notfallkontakt: nur Name + Telefon – E-Mail-Feld wird ausgeblendet, DB-Constraint erzwingt es zusätzlich.
 - Erziehungsberechtigte/r kann per Häkchen `ist_notfallkontakt` zugleich Notfallkontakt sein (Migration 0004). Notfallkontakte immer über `istNotfallkontakt()` aus `typen.ts` ermitteln (wichtig für Ampel und spätere Lehrgangsliste).
 - Bilder: `useSignedUrl` bündelt Link-Anfragen und cached sie 6 h (sessionStorage, wird beim Abmelden geleert). Fotos/Logos vor dem Upload mit `bildVerkleinern()` auf 512 px WebP.
-- **Temporär:** Seite `/fotos-optimieren` (`src/pages/FotosOptimieren.tsx`, Route in `App.tsx`, Link in `KaderUebersicht.tsx`) – nach einmaligem Durchlauf wieder entfernen.
 - Beim Löschen von Partner/Vertrag: Datei-Pfade vorher ermitteln, Dateien erst NACH erfolgreichem DB-Löschen entfernen.
 - Seiten unter `src/pages/<modul>/`, Routen in `src/App.tsx`, Menü in `src/components/Layout.tsx`.
 - Datenzugriff direkt mit `supabase.from(...)` in den Seiten (kein zusätzlicher State-Manager).
