@@ -2,6 +2,12 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
 
+// Hauptnavigation – neue Module hier ergänzen
+const MENUE = [
+  { pfad: '/', label: 'Start' },
+  { pfad: '/partner', label: 'Partner' },
+]
+
 export function Layout() {
   const { session } = useAuth()
 
@@ -13,7 +19,7 @@ export function Layout() {
             Rocket Rookies <span className="text-tuerkis">Hub</span>
           </NavLink>
           <div className="flex items-center gap-3 text-sm">
-            <span className="hidden sm:inline opacity-80">{session?.user.email}</span>
+            <span className="hidden opacity-80 sm:inline">{session?.user.email}</span>
             <button
               onClick={() => supabase.auth.signOut()}
               className="rounded border border-white/40 px-3 py-1.5 hover:bg-white/10"
@@ -22,6 +28,22 @@ export function Layout() {
             </button>
           </div>
         </div>
+        <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-2">
+          {MENUE.map((m) => (
+            <NavLink
+              key={m.pfad}
+              to={m.pfad}
+              end={m.pfad === '/'}
+              className={({ isActive }) =>
+                `border-b-4 px-3 py-2 text-sm font-semibold uppercase tracking-wide ${
+                  isActive ? 'border-tuerkis' : 'border-transparent opacity-80 hover:opacity-100'
+                }`
+              }
+            >
+              {m.label}
+            </NavLink>
+          ))}
+        </nav>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6">
         <Outlet />

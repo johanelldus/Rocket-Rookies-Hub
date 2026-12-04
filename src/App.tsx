@@ -4,6 +4,10 @@ import { GeschuetzteRoute } from './auth/GeschuetzteRoute'
 import { Layout } from './components/Layout'
 import { Login } from './pages/Login'
 import { Start } from './pages/Start'
+import { PartnerListe } from './pages/partner/PartnerListe'
+import { PartnerDetail } from './pages/partner/PartnerDetail'
+import { PartnerFormular } from './pages/partner/PartnerFormular'
+import { VertragFormular } from './pages/vertrag/VertragFormular'
 
 // HashRouter: URLs sehen aus wie .../#/partner – nötig, weil GitHub Pages keine Server-Rewrites kann.
 export default function App() {
@@ -15,6 +19,14 @@ export default function App() {
           <Route element={<GeschuetzteRoute />}>
             <Route element={<Layout />}>
               <Route path="/" element={<Start />} />
+
+              {/* Sponsoring */}
+              <Route path="/partner" element={<PartnerListe />} />
+              <Route path="/partner/neu" element={<PartnerFormular />} />
+              <Route path="/partner/:id" element={<PartnerDetail />} />
+              <Route path="/partner/:id/bearbeiten" element={<PartnerFormular />} />
+              <Route path="/partner/:partnerId/vertrag/neu" element={<VertragFormular />} />
+              <Route path="/vertrag/:id" element={<VertragFormular />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

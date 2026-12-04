@@ -77,6 +77,17 @@ Eine Iteration nach der anderen; nach jeder testen und committen.
 
 ## Projektstand
 
-- [x] Iteration 0 – Setup: Code fertig (Repo: github.com/johanelldus/Rocket-Rookies-Hub, base `/Rocket-Rookies-Hub/`). Live-Test des Logins steht aus.
-- Storage-Konvention: Dateipfade beginnen immer mit `<user-id>/…` (Policies in `0001_basis.sql`).
-- Korolev Condensed: Schriftdatei folgt später → `public/fonts/`, `@font-face` in `src/index.css` aktivieren.
+- [x] Iteration 0 – Setup: live unter https://johanelldus.github.io/Rocket-Rookies-Hub/, Login getestet.
+- [ ] Iteration 1 – Sponsoring-Kern: Code fertig, Migration `0002_schema.sql` muss in Supabase ausgeführt werden, Test ausstehend.
+
+## Konventionen im Code
+
+- Migrationen: `0001_basis.sql` (updated_at-Funktion, Buckets, Storage-Policies), `0002_schema.sql` (komplettes MVP-Schema inkl. View `fristen`). Neue Änderungen immer als neue Datei `000X_….sql`, bestehende nicht nachträglich ändern.
+- Typen: `src/lib/typen.ts` von Hand passend zum Schema pflegen (keine Codegenerierung). Stufen-Beträge stehen dort, nicht in der DB.
+- Dateien: `src/lib/dateien.ts` (`dateiHochladen`, `dateiLoeschen`, `useSignedUrl`, `dateiOeffnen`). Pfade beginnen immer mit `<user-id>/…` – sonst greifen die Storage-Policies nicht.
+- Formular-Bausteine und Button-Klassen: `src/components/Formular.tsx`.
+- Hilfsfunktionen für Datum/Euro/Zahleneingabe: `src/lib/format.ts`.
+- Seiten unter `src/pages/<modul>/`, Routen in `src/App.tsx`, Menü in `src/components/Layout.tsx`.
+- Datenzugriff direkt mit `supabase.from(...)` in den Seiten (kein zusätzlicher State-Manager).
+- Git-Autor im Repo: `johanelldus <johanelldus@users.noreply.github.com>` (keine private E-Mail im öffentlichen Repo).
+- Korolev Condensed: Schriftdatei folgt → `public/fonts/`, `@font-face` in `src/index.css` aktivieren.

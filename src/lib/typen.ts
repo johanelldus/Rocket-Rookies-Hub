@@ -1,0 +1,65 @@
+// TypeScript-Typen passend zu supabase/migrations/0002_schema.sql.
+// Bei Schema-Änderungen hier mitpflegen.
+
+export const PARTNER_STUFEN = [
+  { wert: 'Startschuss-Partner', betrag: 1500 },
+  { wert: 'Loipenpartner', betrag: 3000 },
+  { wert: 'Visierpartner', betrag: 5000 },
+  { wert: 'Nullrunden-Partner', betrag: 10000 },
+  { wert: 'Einzelpartner', betrag: null },
+  { wert: 'Hauptsponsor', betrag: null },
+] as const
+export type PartnerStufe = (typeof PARTNER_STUFEN)[number]['wert']
+
+export const PARTNER_STATUS = ['Interessent', 'in Verhandlung', 'aktiv', 'ausgelaufen'] as const
+export type PartnerStatus = (typeof PARTNER_STATUS)[number]
+
+export const VERTRAG_TYPEN = ['Hauptvertrag', 'Teilvertrag'] as const
+export type VertragTyp = (typeof VERTRAG_TYPEN)[number]
+
+/** Felder, die jede Tabelle hat */
+type Basis = {
+  id: string
+  owner_id: string
+  created_at: string
+  updated_at: string
+}
+
+export type Partner = Basis & {
+  name: string
+  branche: string | null
+  website: string | null
+  logo_pfad: string | null
+  stufe: PartnerStufe | null
+  status: PartnerStatus
+  notizen: string | null
+}
+
+export type PartnerKontakt = Basis & {
+  partner_id: string
+  name: string
+  rolle: string | null
+  email: string | null
+  telefon: string | null
+  ist_hauptkontakt: boolean
+}
+
+export type Vertrag = Basis & {
+  partner_id: string
+  typ: VertragTyp
+  beginn: string | null // ISO-Datum "2026-01-31"
+  ende: string | null
+  kuendigungsfrist_tage: number | null
+  volumen_geld: number | null
+  volumen_sach: string | null
+  verlaengerungsoption: boolean
+  pdf_pfad: string | null
+  notizen: string | null
+}
+
+/** Beschriftung einer Stufe inkl. Betrag, z. B. "Loipenpartner (3.000 €)" */
+export function stufeLabel(stufe: PartnerStufe | null): string {
+  if (!stufe) return '–'
+  const eintrag = PARTNER_STUFEN.find((s) => s.wert === stufe)
+  return eintrag?.betrag ? `${stufe} (${eintrag.betrag.toLocaleString('de-DE')} €)` : stufe
+}

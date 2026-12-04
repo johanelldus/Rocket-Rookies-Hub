@@ -6,4 +6,5 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   base: '/Rocket-Rookies-Hub/',
   plugins: [react(), tailwindcss()],
+  build: { chunkSizeWarningLimit: 1000 },
 })
