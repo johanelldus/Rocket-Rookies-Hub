@@ -78,7 +78,7 @@ Eine Iteration nach der anderen; nach jeder testen und committen.
 ## Projektstand
 
 - [x] Iteration 0 – Setup: live unter https://johanelldus.github.io/Rocket-Rookies-Hub/, Login getestet.
-- [ ] Iteration 1 – Sponsoring-Kern: Code fertig, Migration `0002_schema.sql` muss in Supabase ausgeführt werden, Test ausstehend.
+- [x] Iteration 1 – Sponsoring-Kern: live und getestet (Migrationen 0002 + 0003 ausgeführt). Partnerliste zeigt Laufzeit des aktuellen Vertrags.
 
 ## Konventionen im Code
 
