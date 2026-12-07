@@ -20,7 +20,7 @@ export type Ampel = 'gruen' | 'gelb' | 'rot'
 /**
  * Vollständigkeits-Ampel eines Profils.
  *   rot  = wichtige Angaben fehlen (Geburtsdatum, Notfallkontakt,
- *          Erziehungsberechtigte bei Minderjährigen, Bildrechte) oder Ausweis abgelaufen
+ *          Erziehungsberechtigte bei Minderjährigen, Bildrechte)
  *   gelb = sonstige organisatorische Angaben fehlen
  *   grün = alles da
  * Hier anpassen, wenn andere Felder Pflicht werden sollen.
@@ -39,16 +39,13 @@ export function vollstaendigkeit(
     kritisch.push('Erziehungsberechtigte/r')
   }
   if (!a.bildrechte_einwilligung) kritisch.push('Bildrechte-Einwilligung')
-  if (a.ausweis_gueltig_bis && a.ausweis_gueltig_bis < heuteIso()) kritisch.push('Ausweis abgelaufen')
 
   if (!a.foto_pfad) fehlend.push('Foto')
   if (!a.verein) fehlend.push('Verein')
   if (!a.trainingsgruppe) fehlend.push('Trainingsgruppe')
   if (!a.kaderstatus) fehlend.push('Kaderstatus')
-  if (!a.lizenznummer) fehlend.push('Lizenznummer')
   if (!a.groesse_bekleidung) fehlend.push('Größe Bekleidung')
   if (!a.groesse_rennanzug) fehlend.push('Größe Rennanzug')
-  if (!a.ausweis_gueltig_bis) fehlend.push('Ausweis gültig bis')
 
   const ampel: Ampel = kritisch.length ? 'rot' : fehlend.length ? 'gelb' : 'gruen'
   return { ampel, kritisch, fehlend }

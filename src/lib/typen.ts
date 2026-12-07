@@ -122,10 +122,8 @@ export type Athlet = Basis & {
   kaderstatus: string | null
   disziplin: string | null
   schiesshand: 'links' | 'rechts' | null
-  lizenznummer: string | null
   groesse_bekleidung: string | null
   groesse_rennanzug: string | null
-  ausweis_gueltig_bis: string | null
   bildrechte_einwilligung: boolean
   bildrechte_datum: string | null
   aktiv: boolean

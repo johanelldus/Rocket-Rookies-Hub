@@ -54,10 +54,10 @@ Schema als SQL-Migrationen in `supabase/migrations/`. Feldnamen deutsch, snake_c
 | `vertrag` | partner_id, typ (Enum: Hauptvertrag, Teilvertrag), beginn, ende, kuendigungsfrist_tage, volumen_geld (numeric, €), volumen_sach (Text), verlaengerungsoption (bool), pdf_pfad, notizen |
 | `leistung` | vertrag_id, partner_id, titel, kategorie (Enum: Logo/Branding, Social Media, Presse/Website, Event/Promo, Athletenauftritt, Reporting, Sonstiges), soll_anzahl, ist_anzahl, faellig_am, status (Enum: offen, in Arbeit, erledigt), nachweis_pfad, nachweis_link, athlet_id (optional), notizen |
 | `gegenleistung_sponsor` | vertrag_id, was (z. B. Zahlung, Fahrzeug, Material), betrag, faellig_am, eingegangen (bool), notizen |
-| `athlet` | vorname, nachname, geburtsdatum, foto_pfad, verein, schule_ausbildung, trainingsgruppe, kaderstatus, disziplin, schiesshand (links/rechts), lizenznummer, groesse_bekleidung, groesse_rennanzug, ausweis_gueltig_bis, bildrechte_einwilligung (bool), bildrechte_datum, aktiv (bool), notizen |
+| `athlet` | vorname, nachname, geburtsdatum, foto_pfad, verein, schule_ausbildung, trainingsgruppe, kaderstatus, disziplin, schiesshand (links/rechts), groesse_bekleidung, groesse_rennanzug, bildrechte_einwilligung (bool), bildrechte_datum, aktiv (bool), notizen |
 | `athlet_kontakt` | athlet_id, typ (Enum: Athlet, Erziehungsberechtigte/r, Notfallkontakt), name, telefon, email |
 
-**View `fristen`** (Union aller anstehenden Termine): Vertragsende, letzter Kündigungstag (`ende - kuendigungsfrist_tage`), Leistungen (`faellig_am`, nicht erledigt), Sponsor-Gegenleistungen (nicht eingegangen), Ausweis/Reisepass, Geburtstage. Die View muss mit `security_invoker = true` angelegt werden, damit RLS greift.
+**View `fristen`** (Union aller anstehenden Termine): Vertragsende, letzter Kündigungstag (`ende - kuendigungsfrist_tage`), Leistungen (`faellig_am`, nicht erledigt), Sponsor-Gegenleistungen (nicht eingegangen), Geburtstage. (Lizenznummer und Ausweis-Gültigkeit seit 0007 bewusst entfernt – werden nicht erfasst.) Die View muss mit `security_invoker = true` angelegt werden, damit RLS greift.
 
 **Erfüllungsquote je Vertrag** = erledigte Leistungen / alle Leistungen (alternativ Σ ist_anzahl / Σ soll_anzahl).
 
@@ -92,19 +92,19 @@ Eine Iteration nach der anderen; nach jeder testen und committen.
 
 ## Konventionen im Code
 
-- Migrationen: `0001_basis.sql` (updated_at-Funktion, Buckets, Storage-Policies), `0002_schema.sql` (komplettes MVP-Schema inkl. View `fristen`). `0003_rechte.sql` (GRANTs), `0004_…` (Häkchen „auch Notfallkontakt“), `0005_ping.sql` (Funktion `ping()` für Keepalive, einzige Freigabe an `anon`), `0006_keine_svg_logos.sql`. Neue Änderungen immer als neue Datei `000X_….sql`, bestehende nicht nachträglich ändern.
+- Migrationen: `0001_basis.sql` (updated_at-Funktion, Buckets, Storage-Policies), `0002_schema.sql` (komplettes MVP-Schema inkl. View `fristen`). `0003_rechte.sql` (GRANTs), `0004_…` (Häkchen „auch Notfallkontakt“), `0005_ping.sql` (Funktion `ping()` für Keepalive, einzige Freigabe an `anon`), `0006_keine_svg_logos.sql`, `0007_ohne_lizenz_und_ausweis.sql` (Spalten gelöscht, View ohne Ausweis). Neue Änderungen immer als neue Datei `000X_….sql`, bestehende nicht nachträglich ändern.
 - **Jede neue Tabelle/View braucht ein `grant … to authenticated`** (nie an `anon`) – das Supabase-Projekt gibt neue Tabellen nicht automatisch frei, sonst „permission denied for table …“. RLS regelt dann die Zeilen.
 - Typen: `src/lib/typen.ts` von Hand passend zum Schema pflegen (keine Codegenerierung). Stufen-Beträge stehen dort, nicht in der DB.
 - Dateien: `src/lib/dateien.ts` (`dateiHochladen`, `dateiLoeschen`, `useSignedUrl`, `dateiOeffnen`). Pfade beginnen immer mit `<user-id>/…` – sonst greifen die Storage-Policies nicht.
 - Formular-Bausteine und Button-Klassen: `src/components/Formular.tsx`.
 - Hilfsfunktionen für Datum/Euro/Zahleneingabe: `src/lib/format.ts`.
 - Leistungen: `src/lib/leistungen.ts` (Erfüllungsquote = erledigte / alle Leistungen; Ist/Soll nur als Fortschritt angezeigt), Liste `src/components/LeistungListe.tsx` (Status-Klick, +1), Balken `src/components/Quote.tsx`.
-- Athleten: `src/lib/athleten.ts` (Alter, Jahrgang, Vollständigkeits-Ampel: rot = Geburtsdatum/Notfallkontakt/Erziehungsberechtigte bei <18/Bildrechte fehlen oder Ausweis abgelaufen; gelb = sonstige Angaben fehlen). Trainingsgruppe/Kaderstatus/Verein sind Freitext mit Vorschlagslisten (datalist).
+- Athleten: `src/lib/athleten.ts` (Alter, Jahrgang, Vollständigkeits-Ampel: rot = Geburtsdatum/Notfallkontakt/Erziehungsberechtigte bei <18/Bildrechte fehlen; gelb = Foto, Verein, Trainingsgruppe, Kaderstatus, Größen fehlen). Trainingsgruppe/Kaderstatus/Verein sind Freitext mit Vorschlagslisten (datalist).
 - Notfallkontakt: nur Name + Telefon – E-Mail-Feld wird ausgeblendet, DB-Constraint erzwingt es zusätzlich.
 - Erziehungsberechtigte/r kann per Häkchen `ist_notfallkontakt` zugleich Notfallkontakt sein (Migration 0004). Notfallkontakte immer über `istNotfallkontakt()` aus `typen.ts` ermitteln (wichtig für Ampel und spätere Lehrgangsliste).
 - Bilder: `useSignedUrl` bündelt Link-Anfragen und cached sie 6 h (sessionStorage, wird beim Abmelden geleert). Fotos/Logos vor dem Upload mit `bildVerkleinern()` auf 512 px WebP.
 - Saison: `src/lib/saison.ts` – 1. Mai bis 30. April. Sponsoringvolumen der Saison = Summe `volumen_geld` aller Verträge, deren Laufzeit die Saison berührt (nicht anteilig). Erfüllungsquote gesamt = über die Leistungen dieser Verträge.
-- Startseite `src/pages/Start.tsx`: Zeitfenster als Konstanten oben (14 Tage Leistungen, 90 Tage Fristen; Farben ≤30 rot / ≤60 gelb / sonst türkis). Fristen kommen aus der View `fristen`; Leistungen ≤14 Tage werden dort nicht doppelt gezeigt; Vergangenes nur bei offenen Gegenleistungen und abgelaufenen Ausweisen.
+- Startseite `src/pages/Start.tsx`: Zeitfenster als Konstanten oben (14 Tage Leistungen, 90 Tage Fristen; Farben ≤30 rot / ≤60 gelb / sonst türkis). Fristen kommen aus der View `fristen`; Leistungen ≤14 Tage werden dort nicht doppelt gezeigt; Vergangenes nur bei offenen Gegenleistungen.
 - Export: `src/pages/Export.tsx` (JSON-Komplettbackup + CSV je Tabelle; Tabellenliste `TABELLEN` bei neuen Tabellen ergänzen). CSV-Helfer `src/lib/export.ts` (Semikolon, UTF-8-BOM für Excel).
 - Lehrgangsliste `src/pages/athlet/Lehrgangsliste.tsx`: CSV + Druckansicht (PDF über Browser-Druck, keine PDF-Bibliothek). Layout blendet Kopf/Menü mit `print:hidden` aus.
 - Keepalive: `.github/workflows/keepalive.yml` ruft Mo + Do `rpc/ping` auf. GitHub deaktiviert geplante Workflows nach 60 Tagen ohne Repo-Aktivität → dann in „Actions“ wieder aktivieren.

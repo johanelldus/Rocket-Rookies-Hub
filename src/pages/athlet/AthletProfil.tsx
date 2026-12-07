@@ -141,12 +141,8 @@ export function AthletProfil() {
 
         {reiter === 'Organisatorisches' && (
           <dl className="divide-y divide-gray-100">
-            <Angabe label="Lizenznummer">{athlet.lizenznummer}</Angabe>
             <Angabe label="Größe Bekleidung">{athlet.groesse_bekleidung}</Angabe>
             <Angabe label="Größe Rennanzug">{athlet.groesse_rennanzug}</Angabe>
-            <Angabe label="Ausweis gültig bis">
-              {athlet.ausweis_gueltig_bis && datum(athlet.ausweis_gueltig_bis)}
-            </Angabe>
             <Angabe label="Bildrechte">
               {athlet.bildrechte_einwilligung
                 ? `Einwilligung liegt vor${athlet.bildrechte_datum ? ` (vom ${datum(athlet.bildrechte_datum)})` : ''}`

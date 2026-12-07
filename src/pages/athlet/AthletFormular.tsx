@@ -19,10 +19,8 @@ type Textfelder = {
   kaderstatus: string
   disziplin: string
   schiesshand: string
-  lizenznummer: string
   groesse_bekleidung: string
   groesse_rennanzug: string
-  ausweis_gueltig_bis: string
   bildrechte_datum: string
   notizen: string
 }
@@ -37,10 +35,8 @@ const LEER: Textfelder = {
   kaderstatus: '',
   disziplin: 'Biathlon',
   schiesshand: '',
-  lizenznummer: '',
   groesse_bekleidung: '',
   groesse_rennanzug: '',
-  ausweis_gueltig_bis: '',
   bildrechte_datum: '',
   notizen: '',
 }
@@ -206,17 +202,6 @@ export function AthletFormular() {
 
       <Karte titel="Organisatorisches">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Feld label="Lizenznummer">
-            <input value={f.lizenznummer} onChange={setze('lizenznummer')} className={eingabe} />
-          </Feld>
-          <Feld label="Ausweis / Reisepass gültig bis">
-            <input
-              type="date"
-              value={f.ausweis_gueltig_bis}
-              onChange={setze('ausweis_gueltig_bis')}
-              className={eingabe}
-            />
-          </Feld>
           <Feld label="Größe Bekleidung">
             <input placeholder="z. B. M, 164" value={f.groesse_bekleidung} onChange={setze('groesse_bekleidung')} className={eingabe} />
           </Feld>

@@ -100,10 +100,10 @@ export function Start() {
 
   // ---------- Fristen ----------
   // Leistungen der nächsten 14 Tage stehen schon oben → hier nur spätere.
-  // Vergangenes nur zeigen, wenn es noch offen ist (Gegenleistung nicht eingegangen, Ausweis abgelaufen).
+  // Vergangenes nur zeigen, wenn es noch offen ist (Gegenleistung nicht eingegangen).
   const angezeigteFristen = fristen.filter((f) => {
     if (f.art === 'Leistung') return f.datum > tageAddieren(heute, LEISTUNGEN_TAGE)
-    if (f.datum < heute) return f.art === 'Gegenleistung Sponsor' || f.art === 'Ausweis'
+    if (f.datum < heute) return f.art === 'Gegenleistung Sponsor'
     return true
   })
 
