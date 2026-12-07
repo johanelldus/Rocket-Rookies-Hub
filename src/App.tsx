@@ -15,6 +15,11 @@ import { AthletProfil } from './pages/athlet/AthletProfil'
 import { AthletFormular } from './pages/athlet/AthletFormular'
 import { Lehrgangsliste } from './pages/athlet/Lehrgangsliste'
 import { Export } from './pages/Export'
+import { WettkampfListe } from './pages/wettkampf/WettkampfListe'
+import { WettkampfImport } from './pages/wettkampf/WettkampfImport'
+import { WettkampfDetail } from './pages/wettkampf/WettkampfDetail'
+import { WettkampfFormular } from './pages/wettkampf/WettkampfFormular'
+import { ErgebnisFormular } from './pages/wettkampf/ErgebnisFormular'
 
 // HashRouter: URLs sehen aus wie .../#/partner – nötig, weil GitHub Pages keine Server-Rewrites kann.
 export default function App() {
@@ -44,6 +49,15 @@ export default function App() {
               <Route path="/athleten/:id" element={<AthletProfil />} />
               <Route path="/athleten/:id/bearbeiten" element={<AthletFormular />} />
               <Route path="/lehrgang" element={<Lehrgangsliste />} />
+
+              {/* Wettkämpfe & Auswertung */}
+              <Route path="/wettkaempfe" element={<WettkampfListe />} />
+              <Route path="/wettkaempfe/import" element={<WettkampfImport />} />
+              <Route path="/wettkaempfe/neu" element={<WettkampfFormular />} />
+              <Route path="/wettkaempfe/:id" element={<WettkampfDetail />} />
+              <Route path="/wettkaempfe/:id/bearbeiten" element={<WettkampfFormular />} />
+              <Route path="/wettkaempfe/:wettkampfId/ergebnis/neu" element={<ErgebnisFormular />} />
+              <Route path="/ergebnis/:id" element={<ErgebnisFormular />} />
 
               {/* Export & Backup */}
               <Route path="/export" element={<Export />} />

@@ -14,6 +14,8 @@ const TABELLEN = [
   'gegenleistung_sponsor',
   'athlet',
   'athlet_kontakt',
+  'wettkampf',
+  'wettkampf_ergebnis',
 ] as const
 
 const LETZTES_BACKUP = 'rr-hub-letztes-backup'

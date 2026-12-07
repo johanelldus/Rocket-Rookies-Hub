@@ -10,6 +10,7 @@ const MENUE = [
   { pfad: '/partner', label: 'Partner' },
   { pfad: '/leistungen', label: 'Leistungen' },
   { pfad: '/athleten', label: 'Kader' },
+  { pfad: '/wettkaempfe', label: 'Wettkämpfe' },
   { pfad: '/export', label: 'Export' },
 ]
 

@@ -144,3 +144,67 @@ export type AthletKontakt = Basis & {
 export function istNotfallkontakt(k: { typ: AthletKontaktTyp; ist_notfallkontakt: boolean }): boolean {
   return k.typ === 'Notfallkontakt' || k.ist_notfallkontakt
 }
+
+// ---------------------------------------------------------------------
+// Wettkämpfe (Migration 0008)
+// ---------------------------------------------------------------------
+export const WETTKAMPF_ARTEN = ['Sprint', 'Einzel', 'Kurzeinzel', 'Verfolgung', 'Massenstart', 'Supersprint', 'Sonstiges'] as const
+export type WettkampfArt = (typeof WETTKAMPF_ARTEN)[number]
+
+/** Ski = Winter; Skiroller und Cross = Sommer */
+export const UNTERGRUENDE = ['Ski', 'Skiroller', 'Cross'] as const
+export type Untergrund = (typeof UNTERGRUENDE)[number]
+
+export const WETTKAMPF_KATEGORIEN = ['Deutschlandpokal', 'Alpencup', 'Testwettkampf', 'Sonstiges'] as const
+export type WettkampfKategorie = (typeof WETTKAMPF_KATEGORIEN)[number]
+
+export const ERGEBNIS_STATUS = ['Ziel', 'DNF', 'DNS', 'DSQ'] as const
+export type ErgebnisStatus = (typeof ERGEBNIS_STATUS)[number]
+
+export type Wettkampf = Basis & {
+  datum: string
+  name: string
+  ort: string | null
+  art: WettkampfArt
+  untergrund: Untergrund
+  kategorie: WettkampfKategorie
+  auflage: string | null // z. B. "lsls"
+  strafrunde_s: number | null
+  quelle: string | null
+  notizen: string | null
+}
+
+/** Alle Ergebnisfelder ohne Basis/IDs – so liefern es auch die Parser */
+export type ErgebnisWerte = {
+  altersklasse: string | null
+  startnummer: number | null
+  status: ErgebnisStatus
+  platz: number | null
+  teilnehmer: number | null
+  fehler: number[] | null
+  strafzeit_s: number | null
+  laufzeit_s: number | null
+  gesamtzeit_s: number | null
+  rueckstand_s: number | null
+  rueckstand_prozent: number | null
+  lauf_rueckstand_s: number | null
+  lauf_rueckstand_prozent: number | null
+  laufrang: number | null
+  punkte: number | null
+  schiesszeit_s: number | null
+  rundenzeiten_s: number[] | null
+  netto_laufzeit_s: number | null
+  siegerzeit_s: number | null
+  beste_laufzeit_s: number | null
+  notizen: string | null
+}
+
+export type WettkampfErgebnis = Basis &
+  ErgebnisWerte & {
+    wettkampf_id: string
+    athlet_id: string
+  }
+
+export function istSommer(untergrund: Untergrund) {
+  return untergrund !== 'Ski'
+}

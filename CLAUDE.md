@@ -72,7 +72,9 @@ Eine Iteration nach der anderen; nach jeder testen und committen.
 4. **Startseite „Heute im Hub“**: fällige Leistungen nächste 14 Tage, Fristen nächste 90 Tage (Farbe nach 30/60/90), Athleten mit fehlenden Angaben, Kennzahlen (aktive Partner, Sponsoringvolumen der Saison, Erfüllungsquote gesamt).
 5. **Absicherung und Exporte**: Backup-Button (alle Tabellen als CSV/JSON), Lehrgangs-Teilnehmerliste als CSV/PDF (Name, Jahrgang, Notfallkontakt, Größen), wöchentlicher GitHub-Actions-Ping an Supabase gegen Inaktivitäts-Pause.
 
-**Später (nicht jetzt):** Partner-Report als PDF, Akquise-Pipeline, Kontakthistorie, Ergebnisse aus Zeitmessungs-App, Rollen für Trainer/GF.
+6. **Wettkämpfe & Auswertung**: Ergebnis-PDF (Deutschlandpokal, eigene Test-App) oder CSV der Test-App importieren, automatische Erkennung, Vorschau, nur eigene Athlet/innen speichern; manuelle Eingabe. Danach Auswertung Gruppe + je Athlet (Sommer/Winter getrennt).
+
+**Später (nicht jetzt):** Partner-Report als PDF, Akquise-Pipeline, Kontakthistorie, Rollen für Trainer/GF.
 
 ## Arbeitsweise
 
@@ -89,10 +91,11 @@ Eine Iteration nach der anderen; nach jeder testen und committen.
 - [x] Iteration 3 – Athletenprofile + Gegenleistungen Sponsor (auf der Partnerseite je Vertrag): live und getestet. Danach: Häkchen „auch Notfallkontakt“ (0004), Bild-Performance (Bündeln/Cache/Verkleinern; Altbestand einmalig optimiert, Werkzeug wieder entfernt).
 - [x] Iteration 4 – Startseite „Heute im Hub“: live und getestet. Offen: Ob `volumen_geld` Jahres- oder Gesamtbetrag ist (aktuell: volle Summe je berührter Saison).
 - [ ] Iteration 5 – Absicherung und Exporte: Code fertig und deployed; Migration 0005 ausführen + Keepalive-Workflow testen ausstehend.
+- [ ] Iteration 6 – Wettkämpfe: Schritt 1 (Schema 0008, Import, manuelle Eingabe) deployed, Migration 0008 + Test mit echten PDFs ausstehend. Schritt 2 (Auswertung Gruppe + Profil-Reiter) offen.
 
 ## Konventionen im Code
 
-- Migrationen: `0001_basis.sql` (updated_at-Funktion, Buckets, Storage-Policies), `0002_schema.sql` (komplettes MVP-Schema inkl. View `fristen`). `0003_rechte.sql` (GRANTs), `0004_…` (Häkchen „auch Notfallkontakt“), `0005_ping.sql` (Funktion `ping()` für Keepalive, einzige Freigabe an `anon`), `0006_keine_svg_logos.sql`, `0007_ohne_lizenz_und_ausweis.sql` (Spalten gelöscht, View ohne Ausweis). Neue Änderungen immer als neue Datei `000X_….sql`, bestehende nicht nachträglich ändern.
+- Migrationen: `0001_basis.sql` (updated_at-Funktion, Buckets, Storage-Policies), `0002_schema.sql` (komplettes MVP-Schema inkl. View `fristen`). `0003_rechte.sql` (GRANTs), `0004_…` (Häkchen „auch Notfallkontakt“), `0005_ping.sql` (Funktion `ping()` für Keepalive, einzige Freigabe an `anon`), `0006_keine_svg_logos.sql`, `0007_ohne_lizenz_und_ausweis.sql` (Spalten gelöscht, View ohne Ausweis), `0008_wettkaempfe.sql` (Tabellen `wettkampf`, `wettkampf_ergebnis`). Neue Änderungen immer als neue Datei `000X_….sql`, bestehende nicht nachträglich ändern.
 - **Jede neue Tabelle/View braucht ein `grant … to authenticated`** (nie an `anon`) – das Supabase-Projekt gibt neue Tabellen nicht automatisch frei, sonst „permission denied for table …“. RLS regelt dann die Zeilen.
 - Typen: `src/lib/typen.ts` von Hand passend zum Schema pflegen (keine Codegenerierung). Stufen-Beträge stehen dort, nicht in der DB.
 - Dateien: `src/lib/dateien.ts` (`dateiHochladen`, `dateiLoeschen`, `useSignedUrl`, `dateiOeffnen`). Pfade beginnen immer mit `<user-id>/…` – sonst greifen die Storage-Policies nicht.
@@ -111,4 +114,5 @@ Eine Iteration nach der anderen; nach jeder testen und committen.
 - Beim Löschen von Partner/Vertrag: Datei-Pfade vorher ermitteln, Dateien erst NACH erfolgreichem DB-Löschen entfernen.
 - Seiten unter `src/pages/<modul>/`, Routen in `src/App.tsx`, Menü in `src/components/Layout.tsx`.
 - Datenzugriff direkt mit `supabase.from(...)` in den Seiten (kein zusätzlicher State-Manager).
+- Wettkämpfe: Seiten `src/pages/wettkampf/`, Erkennung `src/lib/wettkampf/parser.ts` (reine Logik, ohne Supabase – Formate: DSV-Deutschlandpokal-Ergebnisliste und Test-App als PDF/CSV), PDF-Text über `pdfText.ts` (pdf.js, dynamisch geladen, läuft komplett im Browser). **Die PDF wird nicht gespeichert**, und es werden **nur Ergebnisse eigener Athlet/innen** übernommen (Zuordnung über Name + Jahrgang, in der Vorschau korrigierbar). Bezugswerte (Teilnehmer, Siegerzeit, beste Laufzeit, Laufrang) werden beim Import aus der ganzen Altersklasse berechnet und am Ergebnis gespeichert. `fehler` = Fehler je Schießeinlage, Reihenfolge wie `wettkampf.auflage` (z. B. `llss`). Laufzeit-Vergleiche nutzen Netto-Laufzeit, falls vorhanden. Sommer = Skiroller/Cross, Winter = Ski (`istSommer()`). Zeiten in Sekunden (numeric), Anzeige mit `zeitText()`.
 - Git-Autor im Repo: `johanelldus <johanelldus@users.noreply.github.com>` (keine private E-Mail im öffentlichen Repo).

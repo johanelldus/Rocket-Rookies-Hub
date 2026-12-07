@@ -44,3 +44,14 @@ export function tageZwischen(von: string, bis: string): number {
   }
   return Math.round((utc(bis) - utc(von)) / 86_400_000)
 }
+
+/** Sekunden → "19:15,8" bzw. "1:02:03,4"; null → "–" */
+export function zeitText(sekunden: number | null | undefined, mitPlus = false): string {
+  if (sekunden == null) return '–'
+  const vorzeichen = sekunden < 0 ? '−' : mitPlus ? '+' : ''
+  const s = Math.abs(sekunden)
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const rest = (s % 60).toFixed(1).replace('.', ',').padStart(4, '0')
+  return h ? `${vorzeichen}${h}:${String(m).padStart(2, '0')}:${rest}` : `${vorzeichen}${m}:${rest}`
+}
