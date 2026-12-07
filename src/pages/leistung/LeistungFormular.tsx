@@ -10,6 +10,7 @@ import {
 import { datum, leerZuNull } from '../../lib/format'
 import { dateiHochladen, dateiLoeschen, dateiOeffnen } from '../../lib/dateien'
 import { eingabe, Feld, Fehler, Karte, knopfGefahr, knopfPrimaer, knopfSekundaer } from '../../components/Formular'
+import { linkFehler } from '../../lib/sicherheit'
 
 /**
  * Neue Leistung:      /vertrag/:vertragId/leistung/neu
@@ -103,6 +104,9 @@ export function LeistungFormular() {
     setSpeichert(true)
     setFehler(null)
     try {
+      const fehlerLink = linkFehler(link)
+      if (fehlerLink) throw new Error(fehlerLink)
+
       let pfad = nachweisPfad
       if (neueDatei || dateiEntfernen) pfad = null
       if (neueDatei) pfad = await dateiHochladen('nachweise', `leistung/${vertragId}`, neueDatei)

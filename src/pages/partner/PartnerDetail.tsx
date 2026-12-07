@@ -13,6 +13,7 @@ import { datum, euro, tageAbziehen } from '../../lib/format'
 import { dateiLoeschen, dateiOeffnen } from '../../lib/dateien'
 import { Fehler, Karte, knopfGefahr, knopfSekundaer, StatusBadge } from '../../components/Formular'
 import { Logo } from '../../components/Logo'
+import { sichererLink } from '../../lib/sicherheit'
 import { KontaktBereich } from './KontaktBereich'
 import { GegenleistungBereich } from './GegenleistungBereich'
 
@@ -108,8 +109,8 @@ export function PartnerDetail() {
             <div className="mt-2">
               <Quote leistungen={leistungen} />
             </div>
-            {partner.website && (
-              <a href={partner.website} target="_blank" rel="noreferrer" className="mt-1 block text-sm text-lila underline">
+            {sichererLink(partner.website) && (
+              <a href={sichererLink(partner.website)!} target="_blank" rel="noopener noreferrer" className="mt-1 block text-sm text-lila underline">
                 {partner.website}
               </a>
             )}

@@ -4,6 +4,7 @@ import type { Leistung, LeistungStatus } from '../lib/typen'
 import { datum } from '../lib/format'
 import { heuteIso, naechsterStatus } from '../lib/leistungen'
 import { dateiOeffnen } from '../lib/dateien'
+import { sichererLink } from '../lib/sicherheit'
 
 /** Leistung, optional mit Partnername (für das Board über alle Partner) */
 export type LeistungMitPartner = Leistung & { partner?: { name: string } | null }
@@ -92,12 +93,12 @@ export function LeistungListe({ leistungen, zeigePartner, aktualisiert, fehler }
                   Datei
                 </button>
               )}
-              {!l.nachweis_pfad && l.nachweis_link && (
-                <a href={l.nachweis_link} target="_blank" rel="noreferrer" className="text-lila underline">
+              {!l.nachweis_pfad && sichererLink(l.nachweis_link) && (
+                <a href={sichererLink(l.nachweis_link)!} target="_blank" rel="noopener noreferrer" className="text-lila underline">
                   Link
                 </a>
               )}
-              {!l.nachweis_pfad && !l.nachweis_link && <span className="text-gray-300">–</span>}
+              {!l.nachweis_pfad && !sichererLink(l.nachweis_link) && <span className="text-gray-300">–</span>}
             </span>
           </li>
         )

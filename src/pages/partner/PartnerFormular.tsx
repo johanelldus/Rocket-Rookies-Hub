@@ -6,6 +6,7 @@ import { leerZuNull } from '../../lib/format'
 import { bildVerkleinern, dateiHochladen, dateiLoeschen } from '../../lib/dateien'
 import { eingabe, Feld, Fehler, Karte, knopfPrimaer, knopfSekundaer } from '../../components/Formular'
 import { Logo } from '../../components/Logo'
+import { linkFehler } from '../../lib/sicherheit'
 
 /** Formular zum Anlegen (/partner/neu) und Bearbeiten (/partner/:id/bearbeiten) */
 export function PartnerFormular() {
@@ -52,6 +53,9 @@ export function PartnerFormular() {
     setSpeichert(true)
     setFehler(null)
     try {
+      const fehlerLink = linkFehler(website)
+      if (fehlerLink) throw new Error(fehlerLink)
+
       // 1. Logo ggf. hochladen / entfernen
       let pfad = logoPfad
       if (neuesLogo || logoEntfernen) pfad = null
@@ -133,7 +137,7 @@ export function PartnerFormular() {
           {logoPfad && !logoEntfernen && !neuesLogo && <Logo pfad={logoPfad} name={name || '?'} groesse="h-16 w-16" />}
           <input
             type="file"
-            accept="image/png,image/jpeg,image/webp,image/svg+xml"
+            accept="image/png,image/jpeg,image/webp"
             onChange={(e) => setNeuesLogo(e.target.files?.[0] ?? null)}
             className="text-sm"
           />
@@ -144,7 +148,7 @@ export function PartnerFormular() {
             </label>
           )}
         </div>
-        <p className="mt-2 text-xs text-gray-500">PNG, JPG, WebP oder SVG, max. 2 MB.</p>
+        <p className="mt-2 text-xs text-gray-500">PNG, JPG oder WebP, max. 2 MB. Wird beim Hochladen automatisch verkleinert.</p>
       </Karte>
 
       <div className="flex gap-2">

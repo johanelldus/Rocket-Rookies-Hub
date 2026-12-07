@@ -139,6 +139,7 @@ export async function bildVerkleinern(datei: File, maxKante = 512): Promise<File
 export async function dateiOeffnen(bucket: Bucket, pfad: string) {
   // Tab sofort öffnen (sonst blockiert der Popup-Blocker nach dem await)
   const tab = window.open('', '_blank')
+  if (tab) tab.opener = null // neuer Tab darf nicht auf die App zugreifen
   const url = await signedUrl(bucket, pfad, 300)
   if (tab && url) tab.location.href = url
   else tab?.close()

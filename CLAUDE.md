@@ -38,6 +38,10 @@ Zwei Module auf einer gemeinsamen Datenbank:
 - Storage-Buckets `logos`, `vertraege`, `nachweise`, `athleten-fotos` sind **privat**; Zugriff nur über Signed URLs; gleiche Owner-Regel (Pfad beginnt mit der User-ID).
 - Supabase-Region: Frankfurt (EU).
 - Kontaktdaten Minderjähriger → Datensparsamkeit, nur die unten definierten Felder.
+- **Content-Security-Policy** als `<meta>` (nur im Build, Plugin in `vite.config.ts`): Skripte nur von der eigenen Seite, Verbindungen nur zu `self` + `*.supabase.co`. Neue externe Dienste müssen dort ergänzt werden. Keine Inline-Skripte, kein `dangerouslySetInnerHTML`.
+- Links aus Eingabefeldern nur über `sichererLink()` / `linkFehler()` (`src/lib/sicherheit.ts`) ausgeben bzw. speichern – nur http(s).
+- Keine SVG-Uploads (Migration 0006), App bricht in fremden iframes ab (`main.tsx`), `referrer: no-referrer`.
+- Sicherheits-Audit 07.12.2026: Ohne Login live geprüft – kein Lesen/Schreiben auf Tabellen/View, Storage leer, GraphQL aus, Registrierung aus, keine Secrets/`.env` in der Git-Historie, `npm audit` sauber.
 
 ## Datenmodell (MVP)
 
@@ -88,7 +92,7 @@ Eine Iteration nach der anderen; nach jeder testen und committen.
 
 ## Konventionen im Code
 
-- Migrationen: `0001_basis.sql` (updated_at-Funktion, Buckets, Storage-Policies), `0002_schema.sql` (komplettes MVP-Schema inkl. View `fristen`). `0003_rechte.sql` (GRANTs), `0004_…` (Häkchen „auch Notfallkontakt“), `0005_ping.sql` (Funktion `ping()` für Keepalive, einzige Freigabe an `anon`). Neue Änderungen immer als neue Datei `000X_….sql`, bestehende nicht nachträglich ändern.
+- Migrationen: `0001_basis.sql` (updated_at-Funktion, Buckets, Storage-Policies), `0002_schema.sql` (komplettes MVP-Schema inkl. View `fristen`). `0003_rechte.sql` (GRANTs), `0004_…` (Häkchen „auch Notfallkontakt“), `0005_ping.sql` (Funktion `ping()` für Keepalive, einzige Freigabe an `anon`), `0006_keine_svg_logos.sql`. Neue Änderungen immer als neue Datei `000X_….sql`, bestehende nicht nachträglich ändern.
 - **Jede neue Tabelle/View braucht ein `grant … to authenticated`** (nie an `anon`) – das Supabase-Projekt gibt neue Tabellen nicht automatisch frei, sonst „permission denied for table …“. RLS regelt dann die Zeilen.
 - Typen: `src/lib/typen.ts` von Hand passend zum Schema pflegen (keine Codegenerierung). Stufen-Beträge stehen dort, nicht in der DB.
 - Dateien: `src/lib/dateien.ts` (`dateiHochladen`, `dateiLoeschen`, `useSignedUrl`, `dateiOeffnen`). Pfade beginnen immer mit `<user-id>/…` – sonst greifen die Storage-Policies nicht.
