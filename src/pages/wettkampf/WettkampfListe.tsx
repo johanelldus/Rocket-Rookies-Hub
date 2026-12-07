@@ -43,8 +43,11 @@ export function WettkampfListe() {
           <p className="kicker">Auswertung</p>
           <h1 className="text-3xl">Wettkämpfe</h1>
         </div>
-        <div className="flex gap-2">
-          <Link to="/wettkaempfe/import" className={knopfPrimaer}>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/wettkaempfe/auswertung" className={knopfPrimaer}>
+            Auswertung
+          </Link>
+          <Link to="/wettkaempfe/import" className={knopfSekundaer}>
             Importieren
           </Link>
           <Link to="/wettkaempfe/neu" className={knopfSekundaer}>

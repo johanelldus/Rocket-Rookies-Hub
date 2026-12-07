@@ -20,6 +20,7 @@ import { WettkampfImport } from './pages/wettkampf/WettkampfImport'
 import { WettkampfDetail } from './pages/wettkampf/WettkampfDetail'
 import { WettkampfFormular } from './pages/wettkampf/WettkampfFormular'
 import { ErgebnisFormular } from './pages/wettkampf/ErgebnisFormular'
+import { WettkampfAuswertung } from './pages/wettkampf/WettkampfAuswertung'
 
 // HashRouter: URLs sehen aus wie .../#/partner – nötig, weil GitHub Pages keine Server-Rewrites kann.
 export default function App() {
@@ -53,6 +54,7 @@ export default function App() {
               {/* Wettkämpfe & Auswertung */}
               <Route path="/wettkaempfe" element={<WettkampfListe />} />
               <Route path="/wettkaempfe/import" element={<WettkampfImport />} />
+              <Route path="/wettkaempfe/auswertung" element={<WettkampfAuswertung />} />
               <Route path="/wettkaempfe/neu" element={<WettkampfFormular />} />
               <Route path="/wettkaempfe/:id" element={<WettkampfDetail />} />
               <Route path="/wettkaempfe/:id/bearbeiten" element={<WettkampfFormular />} />

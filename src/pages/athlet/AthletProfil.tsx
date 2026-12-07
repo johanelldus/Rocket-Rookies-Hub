@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import type { Athlet, AthletKontakt } from '../../lib/typen'
 import { datum } from '../../lib/format'
@@ -9,8 +9,9 @@ import { Fehler, Karte, knopfGefahr, knopfSekundaer } from '../../components/For
 import { AmpelPunkt } from '../../components/AmpelPunkt'
 import { Foto } from '../../components/Foto'
 import { AthletKontaktBereich } from './AthletKontaktBereich'
+import { AthletWettkaempfe } from './AthletWettkaempfe'
 
-const REITER = ['Stammdaten', 'Organisatorisches', 'Kontakte', 'Notizen'] as const
+const REITER = ['Stammdaten', 'Organisatorisches', 'Kontakte', 'Notizen', 'Wettkämpfe'] as const
 type Reiter = (typeof REITER)[number]
 
 /** Zeile "Bezeichnung: Wert" in den Reitern */
@@ -29,7 +30,10 @@ export function AthletProfil() {
   const navigate = useNavigate()
   const [athlet, setAthlet] = useState<Athlet | null>(null)
   const [kontakte, setKontakte] = useState<AthletKontakt[]>([])
-  const [reiter, setReiter] = useState<Reiter>('Stammdaten')
+  // Reiter kann per Link vorgewählt werden, z. B. ?reiter=Wettkämpfe
+  const [suche] = useSearchParams()
+  const vorwahl = suche.get('reiter') as Reiter | null
+  const [reiter, setReiter] = useState<Reiter>(vorwahl && REITER.includes(vorwahl) ? vorwahl : 'Stammdaten')
   const [fehler, setFehler] = useState<string | null>(null)
 
   const laden = useCallback(async () => {
@@ -49,7 +53,11 @@ export function AthletProfil() {
 
   async function loeschen() {
     if (!athlet) return
-    if (!confirm(`${athlet.vorname} ${athlet.nachname} mit allen Kontakten endgültig löschen?\n\nTipp: Statt löschen kannst du das Profil auch auf „inaktiv“ setzen.`))
+    if (
+      !confirm(
+        `${athlet.vorname} ${athlet.nachname} mit allen Kontakten endgültig löschen?\n\nTipp: Statt löschen kannst du das Profil auch auf „inaktiv“ setzen.`,
+      )
+    )
       return
     const { error } = await supabase.from('athlet').delete().eq('id', athlet.id)
     if (error) return setFehler(error.message)
@@ -123,43 +131,47 @@ export function AthletProfil() {
         ))}
       </div>
 
-      <Karte>
-        {reiter === 'Stammdaten' && (
-          <dl className="divide-y divide-gray-100">
-            <Angabe label="Vorname">{athlet.vorname}</Angabe>
-            <Angabe label="Nachname">{athlet.nachname}</Angabe>
-            <Angabe label="Geburtsdatum">{athlet.geburtsdatum && datum(athlet.geburtsdatum)}</Angabe>
-            <Angabe label="Verein">{athlet.verein}</Angabe>
-            <Angabe label="Schule / Ausbildung">{athlet.schule_ausbildung}</Angabe>
-            <Angabe label="Trainingsgruppe">{athlet.trainingsgruppe}</Angabe>
-            <Angabe label="Kaderstatus">{athlet.kaderstatus}</Angabe>
-            <Angabe label="Disziplin">{athlet.disziplin}</Angabe>
-            <Angabe label="Schießhand">{athlet.schiesshand}</Angabe>
-            <Angabe label="Status">{athlet.aktiv ? 'aktiv' : 'inaktiv'}</Angabe>
-          </dl>
-        )}
+      {reiter === 'Wettkämpfe' && <AthletWettkaempfe athletId={athlet.id} />}
 
-        {reiter === 'Organisatorisches' && (
-          <dl className="divide-y divide-gray-100">
-            <Angabe label="Größe Bekleidung">{athlet.groesse_bekleidung}</Angabe>
-            <Angabe label="Größe Rennanzug">{athlet.groesse_rennanzug}</Angabe>
-            <Angabe label="Bildrechte">
-              {athlet.bildrechte_einwilligung
-                ? `Einwilligung liegt vor${athlet.bildrechte_datum ? ` (vom ${datum(athlet.bildrechte_datum)})` : ''}`
-                : 'keine Einwilligung'}
-            </Angabe>
-          </dl>
-        )}
+      {reiter !== 'Wettkämpfe' && (
+        <Karte>
+          {reiter === 'Stammdaten' && (
+            <dl className="divide-y divide-gray-100">
+              <Angabe label="Vorname">{athlet.vorname}</Angabe>
+              <Angabe label="Nachname">{athlet.nachname}</Angabe>
+              <Angabe label="Geburtsdatum">{athlet.geburtsdatum && datum(athlet.geburtsdatum)}</Angabe>
+              <Angabe label="Verein">{athlet.verein}</Angabe>
+              <Angabe label="Schule / Ausbildung">{athlet.schule_ausbildung}</Angabe>
+              <Angabe label="Trainingsgruppe">{athlet.trainingsgruppe}</Angabe>
+              <Angabe label="Kaderstatus">{athlet.kaderstatus}</Angabe>
+              <Angabe label="Disziplin">{athlet.disziplin}</Angabe>
+              <Angabe label="Schießhand">{athlet.schiesshand}</Angabe>
+              <Angabe label="Status">{athlet.aktiv ? 'aktiv' : 'inaktiv'}</Angabe>
+            </dl>
+          )}
 
-        {reiter === 'Kontakte' && <AthletKontaktBereich athletId={athlet.id} kontakte={kontakte} geaendert={laden} />}
+          {reiter === 'Organisatorisches' && (
+            <dl className="divide-y divide-gray-100">
+              <Angabe label="Größe Bekleidung">{athlet.groesse_bekleidung}</Angabe>
+              <Angabe label="Größe Rennanzug">{athlet.groesse_rennanzug}</Angabe>
+              <Angabe label="Bildrechte">
+                {athlet.bildrechte_einwilligung
+                  ? `Einwilligung liegt vor${athlet.bildrechte_datum ? ` (vom ${datum(athlet.bildrechte_datum)})` : ''}`
+                  : 'keine Einwilligung'}
+              </Angabe>
+            </dl>
+          )}
 
-        {reiter === 'Notizen' &&
-          (athlet.notizen ? (
-            <p className="whitespace-pre-wrap text-sm">{athlet.notizen}</p>
-          ) : (
-            <p className="text-sm text-gray-500">Keine Notizen. Über „Bearbeiten“ ergänzen.</p>
-          ))}
-      </Karte>
+          {reiter === 'Kontakte' && <AthletKontaktBereich athletId={athlet.id} kontakte={kontakte} geaendert={laden} />}
+
+          {reiter === 'Notizen' &&
+            (athlet.notizen ? (
+              <p className="whitespace-pre-wrap text-sm">{athlet.notizen}</p>
+            ) : (
+              <p className="text-sm text-gray-500">Keine Notizen. Über „Bearbeiten“ ergänzen.</p>
+            ))}
+        </Karte>
+      )}
 
       <div className="pt-4">
         <button onClick={loeschen} className={knopfGefahr}>
