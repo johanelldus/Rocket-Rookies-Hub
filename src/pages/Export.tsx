@@ -16,6 +16,9 @@ const TABELLEN = [
   'athlet_kontakt',
   'wettkampf',
   'wettkampf_ergebnis',
+  'presse_ordner',
+  'pressemitteilung',
+  'veroeffentlichung',
 ] as const
 
 const LETZTES_BACKUP = 'rr-hub-letztes-backup'

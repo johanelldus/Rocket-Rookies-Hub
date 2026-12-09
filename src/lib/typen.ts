@@ -208,3 +208,47 @@ export type WettkampfErgebnis = Basis &
 export function istSommer(untergrund: Untergrund) {
   return untergrund !== 'Ski'
 }
+
+// ---------------------------------------------------------------------
+// Presse (Migration 0009)
+// ---------------------------------------------------------------------
+
+/** Ablauf einer Pressemitteilung; alles vor „veröffentlicht“ steht im Redaktionsplan */
+export const PM_STATUS = ['Idee', 'in Arbeit', 'zur Freigabe', 'geplant', 'veröffentlicht'] as const
+export type PmStatus = (typeof PM_STATUS)[number]
+
+export const MEDIUM_ARTEN = ['Print', 'Online', 'TV', 'Radio', 'Social Media', 'Sonstiges'] as const
+export type MediumArt = (typeof MEDIUM_ARTEN)[number]
+
+export type PresseOrdner = Basis & {
+  name: string
+  eltern_id: string | null
+}
+
+export type Pressemitteilung = Basis & {
+  titel: string
+  status: PmStatus
+  anlass: string | null
+  verantwortlich: string | null
+  geplant_am: string | null
+  veroeffentlicht_am: string | null
+  ort: string | null
+  autor: string | null
+  text: string | null
+  ordner_id: string | null
+  schlagworte: string | null
+  quelle: string | null
+  notizen: string | null
+}
+
+export type Veroeffentlichung = Basis & {
+  datum: string
+  medium: string
+  art: MediumArt
+  titel: string | null
+  journalist: string | null
+  link: string | null
+  nachweis_pfad: string | null
+  pressemitteilung_id: string | null
+  notizen: string | null
+}

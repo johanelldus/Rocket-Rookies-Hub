@@ -21,6 +21,13 @@ import { WettkampfDetail } from './pages/wettkampf/WettkampfDetail'
 import { WettkampfFormular } from './pages/wettkampf/WettkampfFormular'
 import { ErgebnisFormular } from './pages/wettkampf/ErgebnisFormular'
 import { WettkampfAuswertung } from './pages/wettkampf/WettkampfAuswertung'
+import { Redaktionsplan } from './pages/presse/Redaktionsplan'
+import { Archiv } from './pages/presse/Archiv'
+import { Reporting } from './pages/presse/Reporting'
+import { PmImport } from './pages/presse/PmImport'
+import { PmAnsicht } from './pages/presse/PmAnsicht'
+import { PmFormular } from './pages/presse/PmFormular'
+import { VeroeffentlichungFormular } from './pages/presse/VeroeffentlichungFormular'
 
 // HashRouter: URLs sehen aus wie .../#/partner – nötig, weil GitHub Pages keine Server-Rewrites kann.
 export default function App() {
@@ -60,6 +67,17 @@ export default function App() {
               <Route path="/wettkaempfe/:id/bearbeiten" element={<WettkampfFormular />} />
               <Route path="/wettkaempfe/:wettkampfId/ergebnis/neu" element={<ErgebnisFormular />} />
               <Route path="/ergebnis/:id" element={<ErgebnisFormular />} />
+
+              {/* Presse */}
+              <Route path="/presse" element={<Redaktionsplan />} />
+              <Route path="/presse/archiv" element={<Archiv />} />
+              <Route path="/presse/reporting" element={<Reporting />} />
+              <Route path="/presse/import" element={<PmImport />} />
+              <Route path="/presse/mitteilung/neu" element={<PmFormular />} />
+              <Route path="/presse/mitteilung/:id" element={<PmAnsicht />} />
+              <Route path="/presse/mitteilung/:id/bearbeiten" element={<PmFormular />} />
+              <Route path="/presse/veroeffentlichung/neu" element={<VeroeffentlichungFormular />} />
+              <Route path="/presse/veroeffentlichung/:id" element={<VeroeffentlichungFormular />} />
 
               {/* Export & Backup */}
               <Route path="/export" element={<Export />} />

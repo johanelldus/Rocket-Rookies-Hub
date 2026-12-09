@@ -103,7 +103,8 @@ export function Start() {
   // Vergangenes nur zeigen, wenn es noch offen ist (Gegenleistung nicht eingegangen).
   const angezeigteFristen = fristen.filter((f) => {
     if (f.art === 'Leistung') return f.datum > tageAddieren(heute, LEISTUNGEN_TAGE)
-    if (f.datum < heute) return f.art === 'Gegenleistung Sponsor'
+    // Vergangenes nur, wenn noch etwas offen ist (Gegenleistung, nicht veröffentlichte PM)
+    if (f.datum < heute) return f.art === 'Gegenleistung Sponsor' || f.art === 'Pressemitteilung'
     return true
   })
 
@@ -189,7 +190,12 @@ export function Start() {
         <ul className="space-y-1.5">
           {angezeigteFristen.map((f) => {
             const tage = tageZwischen(heute, f.datum)
-            const ziel = f.athlet_id && !f.partner_id ? `/athleten/${f.athlet_id}` : `/partner/${f.partner_id}`
+            const ziel =
+              f.art === 'Pressemitteilung'
+                ? `/presse/mitteilung/${f.bezug_id}`
+                : f.athlet_id && !f.partner_id
+                  ? `/athleten/${f.athlet_id}`
+                  : `/partner/${f.partner_id}`
             return (
               <li key={`${f.art}-${f.bezug_id}`}>
                 <Link
