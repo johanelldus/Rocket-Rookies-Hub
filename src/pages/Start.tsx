@@ -1,7 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { istNotfallkontakt, type Athlet, type AthletKontaktTyp, type LeistungStatus } from '../lib/typen'
+import {
+  istNotfallkontakt,
+  type Athlet,
+  type AthletKontaktTyp,
+  type LeistungStatus,
+  type Pressemitteilung,
+} from '../lib/typen'
 import { datum, euro, tageAddieren, tageZwischen } from '../lib/format'
 import { erfuellungsquote, heuteIso } from '../lib/leistungen'
 import { aktuelleSaison, beruehrtSaison } from '../lib/saison'
@@ -9,6 +15,8 @@ import { vollstaendigkeit, type Ampel } from '../lib/athleten'
 import { Fehler, Karte } from '../components/Formular'
 import { LeistungListe, type LeistungMitPartner } from '../components/LeistungListe'
 import { AmpelPunkt } from '../components/AmpelPunkt'
+import { naechsterPmStatus } from '../lib/presse/ordner'
+import { PmStatusEtikett } from './presse/PresseBausteine'
 
 // ---------- Zeitfenster (hier anpassen) ----------
 const LEISTUNGEN_TAGE = 14
@@ -56,6 +64,7 @@ export function Start() {
   const saison = aktuelleSaison(heute)
 
   const [leistungen, setLeistungen] = useState<LeistungMitPartner[]>([])
+  const [mitteilungen, setMitteilungen] = useState<Pressemitteilung[]>([])
   const [fristen, setFristen] = useState<Frist[]>([])
   const [athleten, setAthleten] = useState<AthletMitKontakten[]>([])
   const [vertraege, setVertraege] = useState<VertragKurz[]>([])
@@ -80,14 +89,22 @@ export function Start() {
       supabase.from('athlet').select('*, athlet_kontakt(typ, ist_notfallkontakt)').eq('aktiv', true).order('nachname'),
       supabase.from('vertrag').select('beginn, ende, volumen_geld, leistung(status)'),
       supabase.from('partner').select('id', { count: 'exact', head: true }).eq('status', 'aktiv'),
-    ]).then(([l, f, a, v, p]) => {
-      const err = l.error ?? f.error ?? a.error ?? v.error ?? p.error
+      // Geplante, noch nicht veröffentlichte Pressemitteilungen bis in 14 Tagen (inkl. überfälliger)
+      supabase
+        .from('pressemitteilung')
+        .select('*')
+        .neq('status', 'veröffentlicht')
+        .lte('geplant_am', bisLeistung)
+        .order('geplant_am'),
+    ]).then(([l, f, a, v, p, pm]) => {
+      const err = l.error ?? f.error ?? a.error ?? v.error ?? p.error ?? pm.error
       if (err) setFehler(err.message)
       setLeistungen((l.data as LeistungMitPartner[]) ?? [])
       setFristen((f.data as Frist[]) ?? [])
       setAthleten((a.data as AthletMitKontakten[]) ?? [])
       setVertraege((v.data as VertragKurz[]) ?? [])
       setAktivePartner(p.count ?? 0)
+      setMitteilungen((pm.data as Pressemitteilung[]) ?? [])
       setLaedt(false)
     })
   }, [heute])
@@ -99,12 +116,12 @@ export function Start() {
   const quote = erfuellungsquote(saisonLeistungen)
 
   // ---------- Fristen ----------
-  // Leistungen der nächsten 14 Tage stehen schon oben → hier nur spätere.
+  // Leistungen und Pressemitteilungen der nächsten 14 Tage stehen schon oben → hier nur spätere.
   // Vergangenes nur zeigen, wenn es noch offen ist (Gegenleistung nicht eingegangen).
   const angezeigteFristen = fristen.filter((f) => {
-    if (f.art === 'Leistung') return f.datum > tageAddieren(heute, LEISTUNGEN_TAGE)
-    // Vergangenes nur, wenn noch etwas offen ist (Gegenleistung, nicht veröffentlichte PM)
-    if (f.datum < heute) return f.art === 'Gegenleistung Sponsor' || f.art === 'Pressemitteilung'
+    if (f.art === 'Leistung' || f.art === 'Pressemitteilung') return f.datum > tageAddieren(heute, LEISTUNGEN_TAGE)
+    // Vergangenes nur, wenn noch etwas offen ist (Gegenleistung nicht eingegangen)
+    if (f.datum < heute) return f.art === 'Gegenleistung Sponsor'
     return true
   })
 
@@ -121,6 +138,20 @@ export function Start() {
   function leistungAktualisiert(neu: LeistungMitPartner) {
     // Erledigte verschwinden aus der Liste
     setLeistungen((alt) => alt.map((l) => (l.id === neu.id ? neu : l)).filter((l) => l.status !== 'erledigt'))
+  }
+
+  /** PM-Status einen Schritt weiter (wie im Redaktionsplan); veröffentlichte verschwinden aus der Liste */
+  async function pmWeiter(pm: Pressemitteilung) {
+    const status = naechsterPmStatus(pm.status)
+    const werte: Partial<Pressemitteilung> = { status }
+    if (status === 'veröffentlicht' && !pm.veroeffentlicht_am) werte.veroeffentlicht_am = pm.geplant_am ?? heute
+    const { error } = await supabase.from('pressemitteilung').update(werte).eq('id', pm.id)
+    if (error) return setFehler(error.message)
+    setMitteilungen((alt) =>
+      status === 'veröffentlicht'
+        ? alt.filter((x) => x.id !== pm.id)
+        : alt.map((x) => (x.id === pm.id ? { ...x, ...werte } : x)),
+    )
   }
 
   return (
@@ -161,9 +192,9 @@ export function Start() {
         />
       </div>
 
-      {/* Fällige Leistungen */}
+      {/* Fällige Leistungen und Pressemitteilungen */}
       <Karte
-        titel={`Fällige Leistungen · ${LEISTUNGEN_TAGE} Tage`}
+        titel={`Fällig · ${LEISTUNGEN_TAGE} Tage`}
         aktion={
           <Link to="/leistungen" className="text-sm text-gray-500 hover:text-gray-900">
             Alle →
@@ -172,10 +203,50 @@ export function Start() {
       >
         {laedt ? (
           <p className="text-gray-500">Lädt …</p>
-        ) : leistungen.length === 0 ? (
+        ) : leistungen.length === 0 && mitteilungen.length === 0 ? (
           <p className="text-sm text-gray-500">Nichts fällig bis {datum(tageAddieren(heute, LEISTUNGEN_TAGE))}. 🎉</p>
         ) : (
-          <LeistungListe leistungen={leistungen} zeigePartner aktualisiert={leistungAktualisiert} fehler={setFehler} />
+          <div className="space-y-5">
+            {leistungen.length > 0 && (
+              <div>
+                <h3 className="mb-2 text-sm text-gray-500">Leistungen</h3>
+                <LeistungListe
+                  leistungen={leistungen}
+                  zeigePartner
+                  aktualisiert={leistungAktualisiert}
+                  fehler={setFehler}
+                />
+              </div>
+            )}
+            {mitteilungen.length > 0 && (
+              <div>
+                <div className="mb-2 flex items-baseline justify-between">
+                  <h3 className="text-sm text-gray-500">Pressemitteilungen</h3>
+                  <Link to="/presse" className="text-sm text-gray-500 hover:text-gray-900">
+                    Redaktionsplan →
+                  </Link>
+                </div>
+                <ul className="divide-y divide-gray-100">
+                  {mitteilungen.map((pm) => {
+                    const tage = tageZwischen(heute, pm.geplant_am!)
+                    return (
+                      <li key={pm.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
+                        <span className="w-24 font-semibold">{datum(pm.geplant_am)}</span>
+                        <Link to={`/presse/mitteilung/${pm.id}`} className="min-w-0 flex-1 hover:underline">
+                          {pm.titel}
+                          {pm.verantwortlich && <span className="text-gray-500"> · {pm.verantwortlich}</span>}
+                        </Link>
+                        <span className={`text-xs ${tage < 0 ? 'font-semibold text-red-700' : 'text-gray-500'}`}>
+                          {tage < 0 ? `${-tage} Tage überfällig` : tage === 0 ? 'heute' : `in ${tage} Tagen`}
+                        </span>
+                        <PmStatusEtikett status={pm.status} onClick={() => pmWeiter(pm)} />
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            )}
+          </div>
         )}
       </Karte>
 
@@ -205,7 +276,9 @@ export function Start() {
                   <span className="w-24 font-semibold">{datum(f.datum)}</span>
                   <span className="min-w-0 flex-1">{f.titel}</span>
                   <span className="text-xs text-gray-500">{f.art}</span>
-                  <span className={`w-24 text-right text-xs ${tage < 0 ? 'font-semibold text-red-700' : 'text-gray-500'}`}>
+                  <span
+                    className={`w-24 text-right text-xs ${tage < 0 ? 'font-semibold text-red-700' : 'text-gray-500'}`}
+                  >
                     {tage < 0 ? `${-tage} Tage überfällig` : tage === 0 ? 'heute' : `in ${tage} Tagen`}
                   </span>
                 </Link>
@@ -217,9 +290,7 @@ export function Start() {
 
       {/* Fehlende Angaben */}
       <Karte titel="Fehlende Angaben im Kader">
-        {!laedt && unvollstaendig.length === 0 && (
-          <p className="text-sm text-gray-500">Alle Profile vollständig. 🎉</p>
-        )}
+        {!laedt && unvollstaendig.length === 0 && <p className="text-sm text-gray-500">Alle Profile vollständig. 🎉</p>}
         <ul className="divide-y divide-gray-100">
           {unvollstaendig.map(({ a, v }) => (
             <li key={a.id}>
