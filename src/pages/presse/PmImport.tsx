@@ -46,13 +46,19 @@ export function PmImport() {
       .then(({ data }) => setTitelVorhanden(new Set((data ?? []).map((d) => normal(d.titel)))))
   }, [])
 
-  async function dateienGewaehlt(liste: FileList | null) {
-    if (!liste?.length) return
+  async function dateienGewaehlt(dateien: File[]) {
+    if (!dateien.length) return
     setFehler(null)
     setLiest(true)
-    const { pdfStueckeLesen } = await import('../../lib/presse/pdfStuecke')
+    let pdfStueckeLesen: typeof import('../../lib/presse/pdfStuecke').pdfStueckeLesen
+    try {
+      pdfStueckeLesen = (await import('../../lib/presse/pdfStuecke')).pdfStueckeLesen
+    } catch (err) {
+      setLiest(false)
+      return setFehler(`PDF-Leser konnte nicht geladen werden: ${(err as Error).message}`)
+    }
     const neu: Entwurf[] = []
-    for (const datei of [...liste]) {
+    for (const datei of dateien) {
       try {
         const e = pmErkennen(await pdfStueckeLesen(datei), datei.name)
         const doppelt = titelVorhanden.has(normal(e.titel))
@@ -147,8 +153,10 @@ export function PmImport() {
             accept="application/pdf,.pdf"
             multiple
             onChange={(e) => {
-              dateienGewaehlt(e.target.files)
+              // Erst die Dateien kopieren – das Zurücksetzen leert die Liste des Browsers
+              const dateien = Array.from(e.target.files ?? [])
               e.target.value = '' // gleiche Datei erneut wählbar
+              dateienGewaehlt(dateien)
             }}
             className="text-sm"
           />
