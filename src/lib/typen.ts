@@ -252,3 +252,13 @@ export type Veroeffentlichung = Basis & {
   pressemitteilung_id: string | null
   notizen: string | null
 }
+
+// ---------- Social & Web (Migration 0010) ----------
+
+/** Eine Monatsauswertung eines Kanals; welche Werte es gibt, steht in src/lib/kanaele.ts */
+export type KanalMonat = Basis & {
+  kanal: string
+  monat: string // immer der 1. des Monats, z. B. "2026-11-01"
+  werte: Record<string, number | string | null>
+  notizen: string | null
+}

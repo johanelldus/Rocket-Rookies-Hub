@@ -12,6 +12,7 @@ const MENUE = [
   { pfad: '/athleten', label: 'Kader' },
   { pfad: '/wettkaempfe', label: 'Wettkämpfe' },
   { pfad: '/presse', label: 'Presse' },
+  { pfad: '/kanaele', label: 'Social & Web' },
   { pfad: '/export', label: 'Export' },
 ]
 

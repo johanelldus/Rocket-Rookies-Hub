@@ -19,6 +19,7 @@ const TABELLEN = [
   'presse_ordner',
   'pressemitteilung',
   'veroeffentlichung',
+  'kanal_monat',
 ] as const
 
 const LETZTES_BACKUP = 'rr-hub-letztes-backup'

@@ -28,6 +28,8 @@ import { PmImport } from './pages/presse/PmImport'
 import { PmAnsicht } from './pages/presse/PmAnsicht'
 import { PmFormular } from './pages/presse/PmFormular'
 import { VeroeffentlichungFormular } from './pages/presse/VeroeffentlichungFormular'
+import { KanalAuswertung } from './pages/kanaele/KanalAuswertung'
+import { KanalMonatFormular } from './pages/kanaele/KanalMonatFormular'
 
 // HashRouter: URLs sehen aus wie .../#/partner – nötig, weil GitHub Pages keine Server-Rewrites kann.
 export default function App() {
@@ -78,6 +80,8 @@ export default function App() {
               <Route path="/presse/mitteilung/:id/bearbeiten" element={<PmFormular />} />
               <Route path="/presse/veroeffentlichung/neu" element={<VeroeffentlichungFormular />} />
               <Route path="/presse/veroeffentlichung/:id" element={<VeroeffentlichungFormular />} />
+              <Route path="/kanaele" element={<KanalAuswertung />} />
+              <Route path="/kanaele/:kanal/:monat" element={<KanalMonatFormular />} />
 
               {/* Export & Backup */}
               <Route path="/export" element={<Export />} />

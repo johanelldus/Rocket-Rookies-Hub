@@ -17,6 +17,7 @@ import { LeistungListe, type LeistungMitPartner } from '../components/LeistungLi
 import { AmpelPunkt } from '../components/AmpelPunkt'
 import { naechsterPmStatus } from '../lib/presse/ordner'
 import { PmStatusEtikett } from './presse/PresseBausteine'
+import { KANAELE, monatName, monatPlus, monatsLink, monatVon } from '../lib/kanaele'
 
 // ---------- Zeitfenster (hier anpassen) ----------
 const LEISTUNGEN_TAGE = 14
@@ -62,9 +63,11 @@ function Kennzahl({ titel, wert, unter }: { titel: string; wert: ReactNode; unte
 export function Start() {
   const heute = heuteIso()
   const saison = aktuelleSaison(heute)
+  const vormonat = monatPlus(monatVon(heute), -1)
 
   const [leistungen, setLeistungen] = useState<LeistungMitPartner[]>([])
   const [mitteilungen, setMitteilungen] = useState<Pressemitteilung[]>([])
+  const [kanaeleVormonat, setKanaeleVormonat] = useState<string[]>([])
   const [fristen, setFristen] = useState<Frist[]>([])
   const [athleten, setAthleten] = useState<AthletMitKontakten[]>([])
   const [vertraege, setVertraege] = useState<VertragKurz[]>([])
@@ -96,8 +99,10 @@ export function Start() {
         .neq('status', 'veröffentlicht')
         .lte('geplant_am', bisLeistung)
         .order('geplant_am'),
-    ]).then(([l, f, a, v, p, pm]) => {
-      const err = l.error ?? f.error ?? a.error ?? v.error ?? p.error ?? pm.error
+      // Welche Kanäle haben die Monatsauswertung für den Vormonat schon?
+      supabase.from('kanal_monat').select('kanal').eq('monat', vormonat),
+    ]).then(([l, f, a, v, p, pm, k]) => {
+      const err = l.error ?? f.error ?? a.error ?? v.error ?? p.error ?? pm.error ?? k.error
       if (err) setFehler(err.message)
       setLeistungen((l.data as LeistungMitPartner[]) ?? [])
       setFristen((f.data as Frist[]) ?? [])
@@ -105,9 +110,13 @@ export function Start() {
       setVertraege((v.data as VertragKurz[]) ?? [])
       setAktivePartner(p.count ?? 0)
       setMitteilungen((pm.data as Pressemitteilung[]) ?? [])
+      setKanaeleVormonat(((k.data as { kanal: string }[]) ?? []).map((x) => x.kanal))
       setLaedt(false)
     })
-  }, [heute])
+  }, [heute, vormonat])
+
+  // Monatsauswertung Social & Web: Kanäle, bei denen der Vormonat noch fehlt
+  const fehlendeAuswertungen = KANAELE.filter((k) => !kanaeleVormonat.includes(k.name))
 
   // ---------- Kennzahlen ----------
   const saisonVertraege = vertraege.filter((v) => beruehrtSaison(v.beginn, v.ende, saison))
@@ -203,7 +212,7 @@ export function Start() {
       >
         {laedt ? (
           <p className="text-gray-500">Lädt …</p>
-        ) : leistungen.length === 0 && mitteilungen.length === 0 ? (
+        ) : leistungen.length === 0 && mitteilungen.length === 0 && fehlendeAuswertungen.length === 0 ? (
           <p className="text-sm text-gray-500">Nichts fällig bis {datum(tageAddieren(heute, LEISTUNGEN_TAGE))}. 🎉</p>
         ) : (
           <div className="space-y-5">
@@ -243,6 +252,25 @@ export function Start() {
                       </li>
                     )
                   })}
+                </ul>
+              </div>
+            )}
+            {fehlendeAuswertungen.length > 0 && (
+              <div>
+                <h3 className="mb-2 text-sm text-gray-500">Monatsauswertung Social &amp; Web</h3>
+                <ul className="divide-y divide-gray-100">
+                  {fehlendeAuswertungen.map((k) => (
+                    <li key={k.name}>
+                      <Link
+                        to={monatsLink(k.name, vormonat)}
+                        className="flex flex-wrap items-center gap-x-3 py-2 text-sm hover:bg-gray-50"
+                      >
+                        <span className="w-24 font-semibold">{k.name}</span>
+                        <span className="min-w-0 flex-1">Zahlen für {monatName(vormonat)} eintragen</span>
+                        <span className="text-xs text-gray-500">Eintragen →</span>
+                      </Link>
+                    </li>
+                  ))}
                 </ul>
               </div>
             )}
