@@ -243,3 +243,38 @@ export function staendeBerechnen(kanal: Kanal, eintraege: KanalMonat[]) {
   const ergebnis = eintraege.map((e) => nachMonat.get(e.monat)!)
   return { eintraege: ergebnis, berechnet }
 }
+
+// ---------- Saison zusammenfassen ----------
+
+/**
+ * Wert einer Kennzahl über mehrere Monate (z. B. alle abgeschlossenen Monate der Saison):
+ *  - Stand (Kennzahl mit `zuwachs`, z. B. Followerstand): letzter bekannter Wert
+ *  - dauer (Ø Verweildauer): Durchschnitt der Monate
+ *  - zahl: Summe der Monate (Hinweis: „Erreichte Konten“ zählt dieselbe Person in
+ *    mehreren Monaten mehrfach – es ist die Summe der Monatswerte)
+ *  - text: häufigster Eintrag
+ * `eintraege` aufsteigend nach Monat, bereits mit `staendeBerechnen` ergänzt.
+ */
+export function saisonWert(k: Kennzahl, eintraege: KanalMonat[]): { wert: number | string | null; hinweis: string } {
+  if (k.art === 'text') {
+    const anzahl = new Map<string, number>()
+    for (const e of eintraege) {
+      const w = e.werte[k.schluessel]
+      if (typeof w === 'string' && w) anzahl.set(w, (anzahl.get(w) ?? 0) + 1)
+    }
+    const top = [...anzahl].sort((a, b) => b[1] - a[1])[0]
+    return { wert: top?.[0] ?? null, hinweis: top ? `am häufigsten (${top[1]}×)` : '' }
+  }
+
+  const mitWert = eintraege.filter((e) => zahlWert(e, k) != null)
+  if (mitWert.length === 0) return { wert: null, hinweis: '' }
+  const werte = mitWert.map((e) => zahlWert(e, k)!)
+
+  if (k.zuwachs) {
+    const letzter = mitWert[mitWert.length - 1]
+    return { wert: werte[werte.length - 1], hinweis: `Stand ${monatName(letzter.monat)}` }
+  }
+  const summe = werte.reduce((s, w) => s + w, 0)
+  if (k.art === 'dauer') return { wert: Math.round(summe / werte.length), hinweis: 'Ø der Monate' }
+  return { wert: summe, hinweis: `Ø ${Math.round(summe / werte.length).toLocaleString('de-DE')} je Monat` }
+}

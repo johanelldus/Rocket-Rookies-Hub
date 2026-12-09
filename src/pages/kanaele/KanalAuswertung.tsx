@@ -16,11 +16,43 @@ import {
   prozentText,
   veraenderung,
   wertText,
+  saisonWert,
   staendeBerechnen,
   zahlWert,
 } from '../../lib/kanaele'
 import { eingabe, Fehler, Karte, knopfPrimaer } from '../../components/Formular'
 import { Verlauf } from '../../components/Verlauf'
+
+/** Kachel für eine Kennzahl; optional mit Veränderung zum Vormonat (Pfeil + Text, nicht nur Farbe) */
+function InsightKachel({
+  label,
+  wert,
+  text,
+  unter,
+  veraenderung: p,
+}: {
+  label: string
+  wert: string
+  text?: boolean
+  unter?: string
+  veraenderung?: number | null
+}) {
+  return (
+    <div className="rounded-lg bg-white p-3 shadow-sm">
+      <p className="text-xs font-bold uppercase tracking-wide text-gray-500">{label}</p>
+      <p className={`font-bold ${text ? 'break-words text-base' : 'text-2xl'}`}>{wert}</p>
+      {unter && <p className="text-xs text-gray-400">{unter}</p>}
+      {p != null && (
+        <p className="text-xs text-gray-500">
+          <span className={`font-bold ${p >= 0 ? 'text-tuerkis-dunkel' : 'text-gray-700'}`}>
+            {p >= 0 ? '▲' : '▼'} {prozentText(p)}
+          </span>{' '}
+          zum Vormonat
+        </p>
+      )}
+    </div>
+  )
+}
 
 /** Social & Web: Monatsauswertung je Kanal (Instagram, Website …) */
 export function KanalAuswertung() {
@@ -63,9 +95,13 @@ export function KanalAuswertung() {
   // Monate der Saison bis heute, neuester oben
   const monate = monateZwischen(saison.start, saison.ende < heute ? saison.ende : heute).reverse()
 
-  // Kacheln: letzter eingetragener Monat der Saison im Vergleich zum Monat davor
-  const letzter = monate.map((m) => nachMonat.get(m)).find(Boolean)
-  const davor = letzter ? nachMonat.get(monatPlus(letzter.monat, -1)) : undefined
+  // Insights: nur abgeschlossene Monate der Saison (der laufende Monat zählt noch nicht)
+  const abgeschlossen = monateZwischen(saison.start, saison.ende < diesenMonat ? saison.ende : vormonat)
+  const saisonEintraege = abgeschlossen.map((m) => nachMonat.get(m)).filter((e): e is KanalMonat => !!e)
+  // Abgeschlossener Monat = letzter Monat davon, verglichen mit dem Monat davor
+  const letzterMonat = abgeschlossen[abgeschlossen.length - 1]
+  const letzter = letzterMonat ? nachMonat.get(letzterMonat) : undefined
+  const davor = letzterMonat ? nachMonat.get(monatPlus(letzterMonat, -1)) : undefined
 
   // Diagramm: Verlauf der gewählten Kennzahl über die Saison
   const diagrammKennzahl = zahlKennzahlen.find((k) => k.schluessel === diagramm) ?? zahlKennzahlen[0]
@@ -132,33 +168,65 @@ export function KanalAuswertung() {
         </button>
       </div>
 
-      {/* Kacheln: letzter Monat */}
-      {letzter && (
+      {/* Insights: ganze Saison (abgeschlossene Monate) */}
+      {abgeschlossen.length > 0 && (
         <div>
-          <h2 className="mb-2 text-xl">{monatName(letzter.monat)}</h2>
+          <h2 className="text-xl">Saison {saison.name} gesamt</h2>
+          <p className="mb-2 text-xs text-gray-500">
+            {monatName(abgeschlossen[0])} bis {monatName(abgeschlossen[abgeschlossen.length - 1])} ·{' '}
+            {saisonEintraege.length} von {abgeschlossen.length} Monaten eingetragen
+            {saisonEintraege.length < abgeschlossen.length && (
+              <span className="font-semibold text-red-700"> – Summen unvollständig</span>
+            )}
+          </p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {kanal.kennzahlen.map((k) => {
-              const p = k.art === 'text' ? null : veraenderung(zahlWert(letzter, k), zahlWert(davor, k))
+              const { wert, hinweis } = saisonWert(k, saisonEintraege)
               return (
-                <div key={k.schluessel} className="rounded-lg bg-white p-3 shadow-sm">
-                  <p className="text-xs font-bold uppercase tracking-wide text-gray-500">{k.label}</p>
-                  <p className={`font-bold ${k.art === 'text' ? 'break-words text-base' : 'text-2xl'}`}>
-                    {wertText(k, letzter.werte[k.schluessel])}
-                  </p>
-                  {istBerechnet(letzter.monat, k.schluessel) && <p className="text-xs text-gray-400">berechnet</p>}
-                  {p != null && (
-                    <p className="text-xs text-gray-500">
-                      <span className={`font-bold ${p >= 0 ? 'text-tuerkis-dunkel' : 'text-gray-700'}`}>
-                        {p >= 0 ? '▲' : '▼'} {prozentText(p)}
-                      </span>{' '}
-                      zum Vormonat
-                    </p>
-                  )}
-                </div>
+                <InsightKachel
+                  key={k.schluessel}
+                  label={k.label}
+                  wert={wertText(k, wert)}
+                  text={k.art === 'text'}
+                  unter={hinweis}
+                />
               )
             })}
           </div>
-          {letzter.notizen && <p className="mt-2 whitespace-pre-line text-sm text-gray-600">{letzter.notizen}</p>}
+        </div>
+      )}
+
+      {/* Insights: abgeschlossener Monat im Vergleich zum Monat davor */}
+      {abgeschlossen.length > 0 && (
+        <div>
+          <h2 className="mb-2 text-xl">{monatName(letzterMonat)}</h2>
+          {!letzter ? (
+            <p className="text-sm text-gray-500">
+              Noch nicht eingetragen –{' '}
+              <Link to={monatsLink(kanal.name, letzterMonat)} className="underline">
+                jetzt eintragen
+              </Link>
+            </p>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                {kanal.kennzahlen.map((k) => {
+                  const p = k.art === 'text' ? null : veraenderung(zahlWert(letzter, k), zahlWert(davor, k))
+                  return (
+                    <InsightKachel
+                      key={k.schluessel}
+                      label={k.label}
+                      wert={wertText(k, letzter.werte[k.schluessel])}
+                      text={k.art === 'text'}
+                      unter={istBerechnet(letzter.monat, k.schluessel) ? 'berechnet' : undefined}
+                      veraenderung={p}
+                    />
+                  )
+                })}
+              </div>
+              {letzter.notizen && <p className="mt-2 whitespace-pre-line text-sm text-gray-600">{letzter.notizen}</p>}
+            </>
+          )}
         </div>
       )}
 
