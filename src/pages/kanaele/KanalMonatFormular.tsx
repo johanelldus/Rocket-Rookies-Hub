@@ -55,7 +55,7 @@ export function KanalMonatFormular() {
     const werte: Record<string, number | string> = {}
     for (const k of kanal.kennzahlen) {
       const wert = eingabeZuWert(k, texte[k.schluessel] ?? '')
-      if (typeof wert === 'number' && (Number.isNaN(wert) || wert < 0))
+      if (typeof wert === 'number' && (Number.isNaN(wert) || (wert < 0 && !k.negativErlaubt)))
         return setFehler(`„${k.label}“ ist keine gültige Zahl.`)
       if (wert != null) werte[k.schluessel] = wert
     }

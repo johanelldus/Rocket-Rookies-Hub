@@ -16,6 +16,7 @@ import {
   prozentText,
   veraenderung,
   wertText,
+  staendeBerechnen,
   zahlWert,
 } from '../../lib/kanaele'
 import { eingabe, Fehler, Karte, knopfPrimaer } from '../../components/Formular'
@@ -54,7 +55,10 @@ export function KanalAuswertung() {
   const saison = aktuelleSaison(`${saisonJahr}-05-01`)
   const diesenMonat = monatVon(heute)
   const vormonat = monatPlus(diesenMonat, -1)
-  const nachMonat = new Map(eintraege.map((e) => [e.monat, e]))
+  // Stände aus Zuwachs ergänzen (z. B. Followerstand aus „Neue Follower“)
+  const { eintraege: ergaenzt, berechnet } = staendeBerechnen(kanal, eintraege)
+  const nachMonat = new Map(ergaenzt.map((e) => [e.monat, e]))
+  const istBerechnet = (monat: string, schluessel: string) => berechnet.has(`${monat}|${schluessel}`)
 
   // Monate der Saison bis heute, neuester oben
   const monate = monateZwischen(saison.start, saison.ende < heute ? saison.ende : heute).reverse()
@@ -141,6 +145,7 @@ export function KanalAuswertung() {
                   <p className={`font-bold ${k.art === 'text' ? 'break-words text-base' : 'text-2xl'}`}>
                     {wertText(k, letzter.werte[k.schluessel])}
                   </p>
+                  {istBerechnet(letzter.monat, k.schluessel) && <p className="text-xs text-gray-400">berechnet</p>}
                   {p != null && (
                     <p className="text-xs text-gray-500">
                       <span className={`font-bold ${p >= 0 ? 'text-tuerkis-dunkel' : 'text-gray-700'}`}>
@@ -198,7 +203,10 @@ export function KanalAuswertung() {
                       kanal.kennzahlen.map((k) => (
                         <td
                           key={k.schluessel}
-                          className={`py-2 pr-3 ${k.art === 'text' ? 'max-w-48 truncate' : 'text-right tabular-nums'}`}
+                          className={`py-2 pr-3 ${k.art === 'text' ? 'max-w-48 truncate' : 'text-right tabular-nums'} ${
+                            istBerechnet(m, k.schluessel) ? 'italic text-gray-500' : ''
+                          }`}
+                          title={istBerechnet(m, k.schluessel) ? 'berechnet' : undefined}
                         >
                           {wertText(k, e.werte[k.schluessel])}
                         </td>

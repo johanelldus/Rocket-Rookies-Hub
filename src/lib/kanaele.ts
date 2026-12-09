@@ -11,12 +11,19 @@ import type { KanalMonat } from './typen'
  *  - zahl:  ganze Zahl, Eingabe auch mit Tausenderpunkt ("12.345")
  *  - dauer: Minuten:Sekunden ("1:23"), gespeichert in Sekunden
  *  - text:  freier Text (z. B. meistbesuchte Seite)
+ *
+ * Stand aus Zuwachs (z. B. Followerstand aus „Neue Follower“):
+ *  Eine Kennzahl mit `zuwachs: '<schluessel>'` muss nur in EINEM Monat eingetragen
+ *  werden. Für alle anderen Monate wird sie über den monatlichen Zuwachs vor- und
+ *  zurückgerechnet (siehe `staendeBerechnen`). Eingetragene Werte gehen immer vor.
  */
 export type Kennzahl = {
   schluessel: string
   label: string
   art: 'zahl' | 'dauer' | 'text'
   hilfe?: string
+  zuwachs?: string // Schlüssel der Kennzahl mit dem monatlichen Zuwachs
+  negativErlaubt?: boolean // z. B. Zuwachs, wenn mehr Follower gehen als kommen
 }
 
 export type Kanal = {
@@ -30,7 +37,21 @@ export const KANAELE: Kanal[] = [
     name: 'Instagram',
     quelle: 'Instagram-App → Professionelles Dashboard → Insights, Zeitraum = letzter Monat',
     kennzahlen: [
-      { schluessel: 'follower', label: 'Follower', art: 'zahl', hilfe: 'Stand am Monatsende' },
+      {
+        schluessel: 'follower_stand',
+        label: 'Followerstand',
+        art: 'zahl',
+        zuwachs: 'follower',
+        hilfe: 'Nur in einem Monat nötig (Stand am Monatsende) – die übrigen Monate werden berechnet',
+      },
+      // Schlüssel bleibt "follower" (alte Einträge), gemeint ist der Zuwachs im Monat
+      {
+        schluessel: 'follower',
+        label: 'Neue Follower',
+        art: 'zahl',
+        negativErlaubt: true,
+        hilfe: 'Zuwachs im Monat (bei Verlust mit Minus)',
+      },
       { schluessel: 'reichweite', label: 'Erreichte Konten', art: 'zahl' },
       { schluessel: 'impressionen', label: 'Aufrufe / Impressionen', art: 'zahl' },
       { schluessel: 'interaktionen', label: 'Interaktionen', art: 'zahl', hilfe: 'Likes, Kommentare, Shares, Saves' },
@@ -154,11 +175,71 @@ export function zahlWert(eintrag: KanalMonat | undefined, k: Kennzahl): number |
 /** Veränderung zum Vormonat in Prozent (null, wenn nicht berechenbar) */
 export function veraenderung(jetzt: number | null, vorher: number | null): number | null {
   if (jetzt == null || vorher == null || vorher === 0) return null
-  return ((jetzt - vorher) / vorher) * 100
+  // Betrag im Nenner, damit es auch bei negativem Vormonat (z. B. Follower-Verlust) stimmt
+  return ((jetzt - vorher) / Math.abs(vorher)) * 100
 }
 
 /** "+12 %" / "−3 %" (mit echtem Minuszeichen) */
 export function prozentText(p: number) {
   const gerundet = Math.round(p)
   return `${gerundet > 0 ? '+' : gerundet < 0 ? '−' : '±'}${Math.abs(gerundet)} %`
+}
+
+// ---------- Stand aus Zuwachs berechnen ----------
+
+/**
+ * Ergänzt Kennzahlen mit `zuwachs` (z. B. Followerstand) für alle Monate, in denen sie
+ * nicht eingetragen sind – ausgehend von jedem eingetragenen Stand:
+ *  - vorwärts:  Stand(nächster Monat) = Stand + Zuwachs(nächster Monat)
+ *  - rückwärts: Stand(Vormonat)       = Stand − Zuwachs(dieser Monat)
+ * Die Kette bricht ab, wenn ein Monat fehlt oder sein Zuwachs leer ist.
+ *
+ * Gibt neue Einträge zurück (Original bleibt unverändert) und die Menge der
+ * berechneten Werte als "monat|schluessel", damit man sie markieren kann.
+ */
+export function staendeBerechnen(kanal: Kanal, eintraege: KanalMonat[]) {
+  const nachMonat = new Map(eintraege.map((e) => [e.monat, { ...e, werte: { ...e.werte } }]))
+  const berechnet = new Set<string>()
+
+  for (const k of kanal.kennzahlen) {
+    if (!k.zuwachs) continue
+    const z = k.zuwachs
+    const zuwachs = (monat: string) => {
+      const w = nachMonat.get(monat)?.werte[z]
+      return typeof w === 'number' ? w : null
+    }
+    const istEingetragen = (monat: string) =>
+      typeof eintraege.find((e) => e.monat === monat)?.werte[k.schluessel] === 'number'
+    const setzen = (monat: string, wert: number) => {
+      const e = nachMonat.get(monat)
+      if (!e || istEingetragen(monat) || berechnet.has(`${monat}|${k.schluessel}`)) return false
+      e.werte[k.schluessel] = wert
+      berechnet.add(`${monat}|${k.schluessel}`)
+      return true
+    }
+
+    const anker = eintraege.filter((e) => istEingetragen(e.monat))
+    for (const a of anker) {
+      const start = a.werte[k.schluessel] as number
+
+      // vorwärts
+      let stand = start
+      for (let m = monatPlus(a.monat, 1); ; m = monatPlus(m, 1)) {
+        const zu = zuwachs(m)
+        if (zu == null || !setzen(m, stand + zu)) break
+        stand += zu
+      }
+
+      // rückwärts
+      stand = start
+      for (let m = a.monat; ; m = monatPlus(m, -1)) {
+        const zu = zuwachs(m)
+        if (zu == null || !setzen(monatPlus(m, -1), stand - zu)) break
+        stand -= zu
+      }
+    }
+  }
+
+  const ergebnis = eintraege.map((e) => nachMonat.get(e.monat)!)
+  return { eintraege: ergebnis, berechnet }
 }
