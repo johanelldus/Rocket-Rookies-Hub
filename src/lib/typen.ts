@@ -115,6 +115,7 @@ export type Athlet = Basis & {
   vorname: string
   nachname: string
   geburtsdatum: string | null
+  geschlecht: 'w' | 'm' | null // für Wertungsklassen (AK + w/m), Migration 0011
   foto_pfad: string | null
   verein: string | null
   schule_ausbildung: string | null

@@ -140,6 +140,9 @@ export function AthletProfil() {
               <Angabe label="Vorname">{athlet.vorname}</Angabe>
               <Angabe label="Nachname">{athlet.nachname}</Angabe>
               <Angabe label="Geburtsdatum">{athlet.geburtsdatum && datum(athlet.geburtsdatum)}</Angabe>
+              <Angabe label="Geschlecht">
+                {athlet.geschlecht === 'w' ? 'weiblich' : athlet.geschlecht === 'm' ? 'männlich' : null}
+              </Angabe>
               <Angabe label="Verein">{athlet.verein}</Angabe>
               <Angabe label="Schule / Ausbildung">{athlet.schule_ausbildung}</Angabe>
               <Angabe label="Trainingsgruppe">{athlet.trainingsgruppe}</Angabe>

@@ -13,6 +13,7 @@ type Textfelder = {
   vorname: string
   nachname: string
   geburtsdatum: string
+  geschlecht: string
   verein: string
   schule_ausbildung: string
   trainingsgruppe: string
@@ -29,6 +30,7 @@ const LEER: Textfelder = {
   vorname: '',
   nachname: '',
   geburtsdatum: '',
+  geschlecht: '',
   verein: '',
   schule_ausbildung: '',
   trainingsgruppe: '',
@@ -171,6 +173,13 @@ export function AthletFormular() {
           <Feld label="Geburtsdatum">
             <input type="date" value={f.geburtsdatum} onChange={setze('geburtsdatum')} className={eingabe} />
           </Feld>
+          <Feld label="Geschlecht (für die Wertungsklasse)">
+            <select value={f.geschlecht} onChange={setze('geschlecht')} className={eingabe}>
+              <option value="">–</option>
+              <option value="w">weiblich</option>
+              <option value="m">männlich</option>
+            </select>
+          </Feld>
           <Feld label="Verein">
             <input list="liste-vereine" value={f.verein} onChange={setze('verein')} className={eingabe} />
           </Feld>
@@ -178,7 +187,12 @@ export function AthletFormular() {
             <input value={f.schule_ausbildung} onChange={setze('schule_ausbildung')} className={eingabe} />
           </Feld>
           <Feld label="Trainingsgruppe">
-            <input list="liste-gruppen" value={f.trainingsgruppe} onChange={setze('trainingsgruppe')} className={eingabe} />
+            <input
+              list="liste-gruppen"
+              value={f.trainingsgruppe}
+              onChange={setze('trainingsgruppe')}
+              className={eingabe}
+            />
           </Feld>
           <Feld label="Kaderstatus">
             <input list="liste-kader" value={f.kaderstatus} onChange={setze('kaderstatus')} className={eingabe} />
@@ -203,7 +217,12 @@ export function AthletFormular() {
       <Karte titel="Organisatorisches">
         <div className="grid gap-4 sm:grid-cols-2">
           <Feld label="Größe Bekleidung">
-            <input placeholder="z. B. M, 164" value={f.groesse_bekleidung} onChange={setze('groesse_bekleidung')} className={eingabe} />
+            <input
+              placeholder="z. B. M, 164"
+              value={f.groesse_bekleidung}
+              onChange={setze('groesse_bekleidung')}
+              className={eingabe}
+            />
           </Feld>
           <Feld label="Größe Rennanzug">
             <input value={f.groesse_rennanzug} onChange={setze('groesse_rennanzug')} className={eingabe} />
@@ -238,7 +257,9 @@ export function AthletFormular() {
             </label>
           )}
         </div>
-        <p className="mt-2 text-xs text-gray-500">PNG, JPG oder WebP, max. 2 MB. Wird beim Hochladen automatisch verkleinert.</p>
+        <p className="mt-2 text-xs text-gray-500">
+          PNG, JPG oder WebP, max. 2 MB. Wird beim Hochladen automatisch verkleinert.
+        </p>
       </Karte>
 
       <Karte titel="Notizen">
@@ -246,7 +267,9 @@ export function AthletFormular() {
         <p className="mt-1 text-xs text-gray-500">Keine Gesundheitsdaten eintragen.</p>
       </Karte>
 
-      <p className="text-sm text-gray-600">Kontakte (Erziehungsberechtigte, Notfallkontakt) legst du nach dem Speichern im Reiter „Kontakte“ an.</p>
+      <p className="text-sm text-gray-600">
+        Kontakte (Erziehungsberechtigte, Notfallkontakt) legst du nach dem Speichern im Reiter „Kontakte“ an.
+      </p>
 
       <div className="flex gap-2">
         <button type="submit" disabled={speichert} className={knopfPrimaer}>

@@ -5,6 +5,7 @@ import { istSommer, type Wettkampf, type WettkampfErgebnis } from '../../lib/typ
 import { datum, zeitText } from '../../lib/format'
 import { Fehler, Karte, knopfSekundaer } from '../../components/Formular'
 import { laufRueckstandProzent, rueckstandProzent, zahl } from '../../lib/wettkampf/auswertung'
+import { testWertungBerechnen, type AthletZumAbgleich } from '../../lib/wettkampf/parser'
 
 type ErgebnisMitAthlet = WettkampfErgebnis & { athlet: { vorname: string; nachname: string } | null }
 
@@ -74,6 +75,8 @@ export function WettkampfDetail() {
   const [wk, setWk] = useState<Wettkampf | null>(null)
   const [ergebnisse, setErgebnisse] = useState<ErgebnisMitAthlet[]>([])
   const [fehler, setFehler] = useState<string | null>(null)
+  const [meldung, setMeldung] = useState<string | null>(null)
+  const [neuLaden, setNeuLaden] = useState(0)
 
   useEffect(() => {
     Promise.all([
@@ -89,7 +92,44 @@ export function WettkampfDetail() {
       )
       setErgebnisse(liste)
     })
-  }, [id])
+  }, [id, neuLaden])
+
+  /**
+   * Testwettkampf: Platz, Teilnehmer und Rückstände je AK + Geschlecht aus den
+   * gespeicherten Ergebnissen neu berechnen (z. B. nach Eintragen des Geschlechts).
+   */
+  async function neuBerechnen() {
+    setMeldung(null)
+    const { data, error } = await supabase.from('athlet').select('id, vorname, nachname, geburtsdatum, geschlecht')
+    if (error) return setFehler(error.message)
+    const zeilen = ergebnisse.map((e) => ({ athlet_id: e.athlet_id, werte: { ...e } }))
+    const ohneGeschlecht = testWertungBerechnen(zeilen, (data as AthletZumAbgleich[]) ?? [])
+    for (const z of zeilen) {
+      const w = z.werte
+      const { error: e2 } = await supabase
+        .from('wettkampf_ergebnis')
+        .update({
+          altersklasse: w.altersklasse,
+          platz: w.platz,
+          teilnehmer: w.teilnehmer,
+          laufrang: w.laufrang,
+          siegerzeit_s: w.siegerzeit_s,
+          beste_laufzeit_s: w.beste_laufzeit_s,
+          rueckstand_s: w.rueckstand_s,
+          rueckstand_prozent: w.rueckstand_prozent,
+          lauf_rueckstand_s: w.lauf_rueckstand_s,
+          lauf_rueckstand_prozent: w.lauf_rueckstand_prozent,
+        })
+        .eq('id', w.id)
+      if (e2) return setFehler(e2.message)
+    }
+    setMeldung(
+      ohneGeschlecht.length
+        ? `Neu berechnet. Geschlecht fehlt noch bei: ${ohneGeschlecht.join(', ')} (ohne w/m-Trennung gewertet).`
+        : 'Platz, Teilnehmer und Rückstände je AK + Geschlecht neu berechnet.',
+    )
+    setNeuLaden((n) => n + 1)
+  }
 
   if (fehler) return <Fehler text={fehler} />
   if (!wk) return <p className="text-gray-500">Lädt …</p>
@@ -146,9 +186,21 @@ export function WettkampfDetail() {
             {wk.notizen && <p className="mt-2 whitespace-pre-wrap text-sm">{wk.notizen}</p>}
             {wk.quelle && <p className="mt-1 text-xs text-gray-400">Quelle: {wk.quelle}</p>}
           </div>
-          <Link to={`/wettkaempfe/${wk.id}/bearbeiten`} className={knopfSekundaer}>
-            Bearbeiten
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            {wk.kategorie === 'Testwettkampf' && ergebnisse.length > 0 && (
+              <button
+                type="button"
+                onClick={neuBerechnen}
+                className={knopfSekundaer}
+                title="Platz und Rückstände je AK + Geschlecht aus den gespeicherten Ergebnissen berechnen"
+              >
+                Je AK neu berechnen
+              </button>
+            )}
+            <Link to={`/wettkaempfe/${wk.id}/bearbeiten`} className={knopfSekundaer}>
+              Bearbeiten
+            </Link>
+          </div>
         </div>
       </Karte>
 
@@ -193,6 +245,8 @@ export function WettkampfDetail() {
           </p>
         </Karte>
       )}
+
+      {meldung && <p className="rounded bg-tuerkis/15 p-3 text-sm text-tuerkis-dunkel">{meldung}</p>}
 
       <Karte
         titel={`Ergebnisse (${ergebnisse.length})`}

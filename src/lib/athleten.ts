@@ -40,6 +40,7 @@ export function vollstaendigkeit(
   }
   if (!a.bildrechte_einwilligung) kritisch.push('Bildrechte-Einwilligung')
 
+  if (!a.geschlecht) fehlend.push('Geschlecht')
   if (!a.foto_pfad) fehlend.push('Foto')
   if (!a.verein) fehlend.push('Verein')
   if (!a.trainingsgruppe) fehlend.push('Trainingsgruppe')

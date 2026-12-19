@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
-import { csvErkennen, pdfErkennen, type AthletZumAbgleich, type Erkennung } from '../../lib/wettkampf/parser'
+import {
+  csvErkennen,
+  pdfErkennen,
+  testWertungBerechnen,
+  type AthletZumAbgleich,
+  type Erkennung,
+} from '../../lib/wettkampf/parser'
 import { zeitText } from '../../lib/format'
 import { Fehler, Karte, knopfPrimaer, knopfSekundaer } from '../../components/Formular'
 import { LEERE_META, metaZuDb, WettkampfMetaFelder, type MetaWerte } from './WettkampfMeta'
@@ -27,7 +33,7 @@ export function WettkampfImport() {
   useEffect(() => {
     supabase
       .from('athlet')
-      .select('id, vorname, nachname, geburtsdatum')
+      .select('id, vorname, nachname, geburtsdatum, geschlecht')
       .order('nachname')
       .then(({ data }) => setAthleten((data as AthletZumAbgleich[]) ?? []))
   }, [])
@@ -69,24 +75,39 @@ export function WettkampfImport() {
     setFehler(null)
     setSpeichert(true)
     try {
-      const gewaehlt = erkennung.zeilen
-        .map((z, i) => ({ ...z.werte, athlet_id: zuordnung[i] }))
-        .filter((z) => z.athlet_id)
+      // Mit der (evtl. korrigierten) Zuordnung arbeiten
+      const zeilen = erkennung.zeilen.map((z, i) => ({ ...z, athlet_id: zuordnung[i] || null, werte: { ...z.werte } }))
+      // Testwettkampf: Platz/Rückstände je AK + Geschlecht mit der endgültigen Zuordnung neu rechnen
+      if (erkennung.alleZeilenZeigen) testWertungBerechnen(zeilen, athleten)
+      const gewaehlt = zeilen.filter((z) => z.athlet_id).map((z) => ({ ...z.werte, athlet_id: z.athlet_id! }))
       const ids = gewaehlt.map((z) => z.athlet_id)
       if (new Set(ids).size !== ids.length) throw new Error('Eine Athlet/in ist mehreren Zeilen zugeordnet.')
       if (!gewaehlt.length) throw new Error('Keine Zeile zum Übernehmen ausgewählt.')
       const kopf = metaZuDb(meta)
       if (!kopf.datum || !kopf.name) throw new Error('Datum und Veranstaltung ausfüllen.')
 
-      // Doppelten Import verhindern
+      // Gibt es den Wettkampf schon? Dann nur fehlende Ergebnisse dort ergänzen (kein doppelter Wettkampf)
       const { data: gleich } = await supabase
         .from('wettkampf')
-        .select('id')
+        .select('id, wettkampf_ergebnis(athlet_id)')
         .eq('datum', kopf.datum)
         .eq('art', kopf.art)
         .eq('name', kopf.name)
-      if (gleich?.length && !confirm('Ein Wettkampf mit gleichem Datum, Namen und Art existiert schon. Trotzdem neu anlegen?'))
-        throw new Error('Abgebrochen.')
+      const vorhanden = gleich?.[0] as { id: string; wettkampf_ergebnis: { athlet_id: string }[] } | undefined
+      if (vorhanden) {
+        const schonDa = new Set(vorhanden.wettkampf_ergebnis.map((e) => e.athlet_id))
+        const neu = gewaehlt.filter((z) => !schonDa.has(z.athlet_id))
+        if (!neu.length)
+          throw new Error('Diesen Wettkampf gibt es schon – alle ausgewählten Ergebnisse sind bereits gespeichert.')
+        if (!confirm(`Diesen Wettkampf gibt es schon. ${neu.length} fehlende(s) Ergebnis(se) dort ergänzen?`))
+          throw new Error('Abgebrochen.')
+        const { error: e3 } = await supabase
+          .from('wettkampf_ergebnis')
+          .insert(neu.map((z) => ({ ...z, wettkampf_id: vorhanden.id })))
+        if (e3) throw new Error(e3.message)
+        navigate(`/wettkaempfe/${vorhanden.id}`)
+        return
+      }
 
       const { data: wk, error } = await supabase
         .from('wettkampf')
@@ -193,9 +214,7 @@ export function WettkampfImport() {
                         <td className="py-1.5 pr-3">{z.werte.fehler?.join(' ') ?? '–'}</td>
                         <td className="py-1.5 pr-3">{zeitText(z.werte.laufzeit_s)}</td>
                         <td className="py-1.5 pr-3">{zeitText(z.werte.gesamtzeit_s)}</td>
-                        <td className="py-1.5">
-                          {z.werte.rueckstand_s ? zeitText(z.werte.rueckstand_s, true) : '–'}
-                        </td>
+                        <td className="py-1.5">{z.werte.rueckstand_s ? zeitText(z.werte.rueckstand_s, true) : '–'}</td>
                       </tr>
                     ))}
                   </tbody>

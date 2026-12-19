@@ -13,18 +13,18 @@
  * Neues Format? → eigene Funktion nach dem Muster von `deutschlandpokal()` schreiben
  * und in `pdfErkennen()` einhängen.
  */
-import type {
-  ErgebnisStatus,
-  ErgebnisWerte,
-  Untergrund,
-  WettkampfArt,
-  WettkampfKategorie,
-} from '../typen'
+import type { ErgebnisStatus, ErgebnisWerte, Untergrund, WettkampfArt, WettkampfKategorie } from '../typen'
 
 // ---------------------------------------------------------------------
 // Ergebnis-Typen der Erkennung
 // ---------------------------------------------------------------------
-export type AthletZumAbgleich = { id: string; vorname: string; nachname: string; geburtsdatum: string | null }
+export type AthletZumAbgleich = {
+  id: string
+  vorname: string
+  nachname: string
+  geburtsdatum: string | null
+  geschlecht?: 'w' | 'm' | null
+}
 
 export type ErkannteMeta = {
   datum: string // ISO
@@ -104,6 +104,12 @@ function isoDatum(deutsch: string): string {
 /** Groß-/Kleinschreibung und Akzente vereinheitlichen */
 const norm = (s: string) => s.toLocaleUpperCase('de-DE').replace(/\s+/g, ' ').trim()
 
+/**
+ * Wort komplett in Großbuchstaben (= Nachname in DSV-Listen)?
+ * Achtung: „GROß“ – das ß hat keinen Großbuchstaben, deshalb wird es hier ignoriert.
+ */
+const istVersal = (w: string) => /\p{L}/u.test(w) && !/\p{Ll}/u.test(w.replace(/ß/g, ''))
+
 /** Wettkampfart aus einem Text wie "kurz EINZEL" oder "Verfolger" */
 export function artAusText(text: string): WettkampfArt {
   const t = norm(text)
@@ -138,7 +144,7 @@ export function zuordnen(
 ): string | null {
   const v = norm(vorname)
   const n = nachname ? norm(nachname) : null
-  const kandidaten = athleten.filter((a) => {
+  const namePasst = athleten.filter((a) => {
     const av = norm(a.vorname)
     const vornamePasst = av === v || av.startsWith(v + ' ') || v.startsWith(av + ' ')
     if (!vornamePasst) return false
@@ -147,10 +153,78 @@ export function zuordnen(
       const nachnamePasst = an === n || (n.length >= 5 && an.startsWith(n))
       if (!nachnamePasst) return false
     }
-    if (jahrgang && a.geburtsdatum && Number(a.geburtsdatum.slice(0, 4)) !== jahrgang) return false
     return true
   })
-  return kandidaten.length === 1 ? kandidaten[0].id : null
+  // Erst mit Jahrgang abgleichen; passt dann niemand, reicht der Name allein, wenn er eindeutig ist
+  // (z. B. Geburtsdatum im Hub falsch eingetragen – der Import zeigt dann einen Hinweis).
+  const mitJahrgang = namePasst.filter(
+    (a) => !jahrgang || !a.geburtsdatum || Number(a.geburtsdatum.slice(0, 4)) === jahrgang,
+  )
+  if (mitJahrgang.length === 1) return mitJahrgang[0].id
+  if (mitJahrgang.length === 0 && namePasst.length === 1) return namePasst[0].id
+  return null
+}
+
+// ---------------------------------------------------------------------
+// Wertungsklassen (wie beim DSV): Jugend I AK16 w/m, Jugend I AK17 w/m, Jugend II AK18/19 w/m
+// ---------------------------------------------------------------------
+
+/**
+ * Wertungsklasse aus einer Altersklasse („AK18“, „Jugend II AK18/19 w“ …) und dem Geschlecht.
+ * Ohne bekanntes Geschlecht bleibt ein vorhandenes „w“/„m“ am Ende stehen.
+ */
+export function wertungsklasse(ak: string | null, geschlecht: 'w' | 'm' | null | undefined): string | null {
+  if (!ak) return null
+  const roh = ak.trim()
+  const vorhanden = roh.match(/\s([wm])$/)?.[1] as 'w' | 'm' | undefined
+  const g = geschlecht ?? vorhanden ?? null
+  const nr = Number(roh.match(/AK\s?(\d{2})/i)?.[1])
+  let klasse: string
+  if (nr === 16 || nr === 17) klasse = `Jugend I AK${nr}`
+  else if (nr === 18 || nr === 19) klasse = 'Jugend II AK18/19'
+  else if (nr) klasse = `AK${nr}`
+  else klasse = roh.replace(/\s[wm]$/, '')
+  return g ? `${klasse} ${g}` : klasse
+}
+
+/**
+ * Testwettkampf: Platz, Teilnehmer, Laufrang und Rückstände je Wertungsklasse
+ * (AK + Geschlecht) neu berechnen. Die Liste der Test-App wertet alle zusammen –
+ * deshalb werden Platz und Rückstand aus der Liste verworfen.
+ * Wird beim Import und auf der Wettkampfseite („Neu berechnen“) benutzt.
+ * Gibt die Namen zurück, bei denen das Geschlecht fehlt.
+ */
+export function testWertungBerechnen(
+  zeilen: { athlet_id: string | null; name?: string; werte: ErgebnisWerte }[],
+  athleten: AthletZumAbgleich[],
+): string[] {
+  const ohneGeschlecht: string[] = []
+  const gruppen = new Map<string, ErgebnisWerte[]>()
+  for (const z of zeilen) {
+    const a = athleten.find((x) => x.id === z.athlet_id)
+    if (a && !a.geschlecht) ohneGeschlecht.push(`${a.vorname} ${a.nachname}`)
+    const w = z.werte
+    w.altersklasse = wertungsklasse(w.altersklasse, a?.geschlecht)
+    // Werte aus der Gesamtliste verwerfen – werden je Klasse neu berechnet
+    w.platz = null
+    w.teilnehmer = null
+    w.laufrang = null
+    w.siegerzeit_s = null
+    w.beste_laufzeit_s = null
+    w.rueckstand_s = null
+    w.rueckstand_prozent = null
+    w.lauf_rueckstand_s = null
+    w.lauf_rueckstand_prozent = null
+    const k = w.altersklasse ?? '?'
+    gruppen.set(k, [...(gruppen.get(k) ?? []), w])
+  }
+  for (const gruppe of gruppen.values()) {
+    bezugswerteSetzen(gruppe)
+    // Platz in der Klasse nach Gesamtzeit (gleiche Zeit = gleicher Platz)
+    const imZiel = gruppe.filter((w) => w.status === 'Ziel' && w.gesamtzeit_s !== null)
+    for (const w of imZiel) w.platz = 1 + imZiel.filter((x) => x.gesamtzeit_s! < w.gesamtzeit_s!).length
+  }
+  return ohneGeschlecht
 }
 
 /** Prozent mit 2 Nachkommastellen */
@@ -228,7 +302,7 @@ function dpDatensatz(text: string, stationen: number): DpDatensatz | null {
   // Nachname = führende Wörter in GROSSBUCHSTABEN, Vorname = der Rest
   const woerter = namensteil.split(/\s+/)
   const nachnameWoerter: string[] = []
-  while (woerter.length > 1 && woerter[0] === woerter[0].toLocaleUpperCase('de-DE') && /\p{L}/u.test(woerter[0])) {
+  while (woerter.length > 1 && istVersal(woerter[0])) {
     nachnameWoerter.push(woerter.shift()!)
   }
   const nachname = nachnameWoerter.join(' ')
@@ -352,7 +426,12 @@ function deutschlandpokal(zeilen: string[], dateiname: string, athleten: AthletZ
   const ergebnis: ErkannteZeile[] = []
   for (const d of alle) {
     const id = zuordnen(athleten, d.vorname, d.nachname, d.jahrgang)
-    if (id) ergebnis.push({ name: d.name, athlet_id: id, werte: d.werte })
+    if (!id) continue
+    ergebnis.push({ name: d.name, athlet_id: id, werte: d.werte })
+    const a = athleten.find((x) => x.id === id)
+    const jgHub = a?.geburtsdatum ? Number(a.geburtsdatum.slice(0, 4)) : null
+    if (d.jahrgang && jgHub && jgHub !== d.jahrgang)
+      hinweise.push(`${d.name}: Jahrgang in der Liste ${d.jahrgang}, im Hub ${jgHub} – bitte Geburtsdatum prüfen.`)
   }
 
   // --- Nicht gestartet / nicht im Ziel / disqualifiziert (Statistikteil: "DNS 2 39 Vorname NACHNAME …") ---
@@ -362,7 +441,7 @@ function deutschlandpokal(zeilen: string[], dateiname: string, athleten: AthletZ
     if (!abschnitt) continue
     for (const m of abschnitt[1].matchAll(/(\d+)\s+([^\d#]+?)(?=\s+\d+\s|\s*$)/g)) {
       const woerter = m[2].trim().split(/\s+/)
-      const nachnameW = woerter.filter((w) => w === w.toLocaleUpperCase('de-DE') && /\p{L}/u.test(w))
+      const nachnameW = woerter.filter(istVersal)
       const vornameW = woerter.filter((w) => !nachnameW.includes(w))
       if (!vornameW.length || !nachnameW.length) continue
       const id = zuordnen(athleten, vornameW.join(' '), nachnameW.join(' '), null)
@@ -376,7 +455,8 @@ function deutschlandpokal(zeilen: string[], dateiname: string, athleten: AthletZ
   }
 
   if (alle.length === 0) hinweise.push('Keine Ergebniszeilen erkannt. Ist das wirklich eine Endergebnis-Liste?')
-  else if (ergebnis.length === 0) hinweise.push(`${alle.length} Starter gelesen, aber keine eigenen Athlet/innen gefunden.`)
+  else if (ergebnis.length === 0)
+    hinweise.push(`${alle.length} Starter gelesen, aber keine eigenen Athlet/innen gefunden.`)
 
   return {
     format: 'Deutschlandpokal',
@@ -453,7 +533,6 @@ function testAbschluss(
   dateiname: string,
   athleten: AthletZumAbgleich[],
 ): Erkennung {
-  bezugswerteSetzen(roh.map((r) => r.werte))
   const zeilen = roh.map((r) => {
     const teile = r.name.split(/\s+/)
     // "Vitus Reger" → Vor- + Nachname; "Malwina" → nur Vorname
@@ -462,10 +541,17 @@ function testAbschluss(
       zuordnen(athleten, r.name, null, null)
     return { name: r.name, athlet_id: id, werte: r.werte }
   })
+  // Platz/Rückstände je AK + Geschlecht (die Liste wertet alle zusammen)
+  const ohneGeschlecht = testWertungBerechnen(zeilen, athleten)
   const hinweise: string[] = []
   if (!meta.datum) hinweise.push('Datum nicht gefunden – bitte eintragen.')
+  if (ohneGeschlecht.length)
+    hinweise.push(
+      `Geschlecht fehlt im Kader bei: ${ohneGeschlecht.join(', ')} – diese werden ohne w/m-Trennung gewertet. Im Profil eintragen und neu berechnen.`,
+    )
   const offen = zeilen.filter((z) => !z.athlet_id).length
-  if (offen) hinweise.push(`${offen} Name(n) nicht eindeutig zugeordnet – bitte in der Tabelle auswählen oder weglassen.`)
+  if (offen)
+    hinweise.push(`${offen} Name(n) nicht eindeutig zugeordnet – bitte in der Tabelle auswählen oder weglassen.`)
   return {
     format,
     meta: {
@@ -504,7 +590,14 @@ function testAppPdf(zeilen: string[], dateiname: string, athleten: AthletZumAbgl
     roh.push(testZeile(zellen, sp))
   }
   if (!roh.length) return null
-  return testAbschluss('Test-App (PDF)', roh, sp, testMeta(zeilen.slice(0, kopfIndex + 1).join(' '), dateiname), dateiname, athleten)
+  return testAbschluss(
+    'Test-App (PDF)',
+    roh,
+    sp,
+    testMeta(zeilen.slice(0, kopfIndex + 1).join(' '), dateiname),
+    dateiname,
+    athleten,
+  )
 }
 
 // ---------------------------------------------------------------------
@@ -521,7 +614,10 @@ export function pdfErkennen(zeilen: string[], dateiname: string, athleten: Athle
 
 /** Erkennt eine CSV der Test-App (Trennzeichen ; , oder Tab) */
 export function csvErkennen(text: string, dateiname: string, athleten: AthletZumAbgleich[]): Erkennung {
-  const zeilen = text.replace(/^﻿/, '').split(/\r?\n/).filter((z) => z.trim())
+  const zeilen = text
+    .replace(/^﻿/, '')
+    .split(/\r?\n/)
+    .filter((z) => z.trim())
   const kopfIndex = zeilen.findIndex((z) => /(^|[;,\t])\s*"?Name"?\s*([;,\t]|$)/i.test(z))
   if (kopfIndex < 0) throw new Error('CSV ohne Spalte "Name" – Format nicht erkannt.')
   const trenner = [';', '\t', ','].find((t) => zeilen[kopfIndex].includes(t)) ?? ';'
@@ -534,5 +630,12 @@ export function csvErkennen(text: string, dateiname: string, athleten: AthletZum
     .filter((c) => c[sp.name])
     .map((c) => testZeile(c, sp))
   if (!roh.length) throw new Error('CSV enthält keine Ergebniszeilen.')
-  return testAbschluss('Test-App (CSV)', roh, sp, testMeta(zeilen.slice(0, kopfIndex).join(' '), dateiname), dateiname, athleten)
+  return testAbschluss(
+    'Test-App (CSV)',
+    roh,
+    sp,
+    testMeta(zeilen.slice(0, kopfIndex).join(' '), dateiname),
+    dateiname,
+    athleten,
+  )
 }
