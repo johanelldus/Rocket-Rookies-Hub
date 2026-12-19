@@ -5,7 +5,7 @@ import { istSommer, type Wettkampf } from '../../lib/typen'
 import { datum } from '../../lib/format'
 import { aktuelleSaison } from '../../lib/saison'
 import { eingabe, Fehler, Karte, knopfPrimaer, knopfSekundaer } from '../../components/Formular'
-import { PlatzierungsUebersicht, useAlleErgebnisse } from './AuswertungBausteine'
+import { PlatzierungsUebersicht, useAktiveAthleten, useAlleErgebnisse } from './AuswertungBausteine'
 
 type WettkampfMitAnzahl = Wettkampf & { wettkampf_ergebnis: { count: number }[] }
 
@@ -18,6 +18,7 @@ export function WettkampfListe() {
   const [saison, setSaison] = useState(aktuelleSaison().name)
   const [jahreszeit, setJahreszeit] = useState<'Winter' | 'Sommer'>('Winter')
   const { ergebnisse, fehler: ergebnisFehler } = useAlleErgebnisse()
+  const aktiveAthleten = useAktiveAthleten()
 
   useEffect(() => {
     supabase
@@ -83,7 +84,7 @@ export function WettkampfListe() {
 
       <Karte titel={`Platzierungen Winter ${saison}`}>
         {ergebnisse ? (
-          <PlatzierungsUebersicht ergebnisse={ergebnisse} saison={saison} mitAthleten />
+          <PlatzierungsUebersicht ergebnisse={ergebnisse} saison={saison} athleten={aktiveAthleten} />
         ) : (
           <p className="text-gray-500">Lädt …</p>
         )}

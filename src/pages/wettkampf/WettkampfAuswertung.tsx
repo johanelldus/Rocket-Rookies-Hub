@@ -6,13 +6,20 @@ import {
   chronologisch,
   filtern,
   kennzahlen,
-  nachAthlet,
   saisonsAus,
   zahl,
   type ErgebnisVoll,
   type Kennzahlen,
 } from '../../lib/wettkampf/auswertung'
-import { FilterLeiste, Kachel, startFilter, useAlleErgebnisse, verlaufPunkt } from './AuswertungBausteine'
+import {
+  FilterLeiste,
+  Kachel,
+  startFilter,
+  useAktiveAthleten,
+  useAlleErgebnisse,
+  verlaufPunkt,
+  zeilenJeAthlet,
+} from './AuswertungBausteine'
 
 /** Spalten der Gruppentabelle: Wert, Einheit, Sortierrichtung */
 const SPALTEN: { key: keyof Kennzahlen; label: string; einheit: string; hoeherBesser: boolean }[] = [
@@ -33,22 +40,24 @@ export function WettkampfAuswertung() {
   const { ergebnisse, fehler } = useAlleErgebnisse()
   const [filter, setFilter] = useState(startFilter)
   const [sortierung, setSortierung] = useState<keyof Kennzahlen>('treffer')
+  const aktiveAthleten = useAktiveAthleten()
 
   const auswahl = useMemo(() => filtern(ergebnisse ?? [], filter), [ergebnisse, filter])
   const gruppe = useMemo(() => kennzahlen(auswahl), [auswahl])
 
-  // Je Athlet/in
+  // Je Athlet/in – alle aktiven, auch ohne Rennen im Zeitraum (stehen dann unten)
   const zeilen = useMemo(() => {
     const spalte = SPALTEN.find((s) => s.key === sortierung)!
-    return [...nachAthlet(auswahl).entries()]
-      .map(([id, liste]) => ({ id, athlet: liste[0].athlet, k: kennzahlen(liste) }))
+    return zeilenJeAthlet(auswahl, aktiveAthleten)
+      .map((z) => ({ id: z.id, athlet: z.athlet, k: kennzahlen(z.liste) }))
       .sort((a, b) => {
-        const va = a.k[sortierung], vb = b.k[sortierung]
+        const va = a.k[sortierung],
+          vb = b.k[sortierung]
         if (va == null) return 1
         if (vb == null) return -1
         return spalte.hoeherBesser ? vb - va : va - vb
       })
-  }, [auswahl, sortierung])
+  }, [auswahl, sortierung, aktiveAthleten])
 
   // Verlauf: Gruppenwerte je Wettkampf
   const jeWettkampf = useMemo(() => {
@@ -60,9 +69,7 @@ export function WettkampfAuswertung() {
   if (fehler) return <Fehler text={fehler} />
   if (!ergebnisse) return <p className="text-gray-500">Lädt …</p>
 
-  const trefferVerlauf = jeWettkampf
-    .filter((w) => w.k.treffer != null)
-    .map((w) => verlaufPunkt(w.erstes, w.k.treffer!))
+  const trefferVerlauf = jeWettkampf.filter((w) => w.k.treffer != null).map((w) => verlaufPunkt(w.erstes, w.k.treffer!))
   const laufVerlauf = jeWettkampf
     .filter((w) => w.k.laufRueckstand != null)
     .map((w) => verlaufPunkt(w.erstes, w.k.laufRueckstand!))
@@ -141,13 +148,19 @@ export function WettkampfAuswertung() {
               </table>
             </div>
             <p className="mt-2 text-xs text-gray-500">
-              Platz rel. = Platz ÷ Teilnehmer der Altersklasse (10 % = vorderstes Zehntel). Lauf-Rückstand = Abstand
-              zur besten Laufzeit der Altersklasse (Netto-Laufzeit, wenn erfasst).
+              Platz rel. = Platz ÷ Teilnehmer der Altersklasse (10 % = vorderstes Zehntel). Lauf-Rückstand = Abstand zur
+              besten Laufzeit der Altersklasse (Netto-Laufzeit, wenn erfasst).
             </p>
           </Karte>
 
           <Karte titel="Trefferquote der Gruppe je Wettkampf (%)">
-            <Verlauf punkte={trefferVerlauf} einheit=" %" referenz={gruppe.treffer} referenzLabel="Ø Saison" yMax={100} />
+            <Verlauf
+              punkte={trefferVerlauf}
+              einheit=" %"
+              referenz={gruppe.treffer}
+              referenzLabel="Ø Saison"
+              yMax={100}
+            />
           </Karte>
           <Karte titel="Ø Lauf-Rückstand der Gruppe je Wettkampf (%)">
             <p className="mb-1 text-xs text-gray-500">Niedriger ist besser.</p>

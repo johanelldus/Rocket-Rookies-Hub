@@ -31,6 +31,36 @@ export function useAlleErgebnisse() {
   return { ergebnisse, fehler }
 }
 
+export type AthletKurz = { id: string; vorname: string; nachname: string }
+
+/** Alle aktiven Athlet/innen – damit Tabellen auch Personen ohne Rennen zeigen */
+export function useAktiveAthleten() {
+  const [athleten, setAthleten] = useState<AthletKurz[]>([])
+  useEffect(() => {
+    supabase
+      .from('athlet')
+      .select('id, vorname, nachname')
+      .eq('aktiv', true)
+      .order('nachname')
+      .then(({ data }) => setAthleten((data as AthletKurz[]) ?? []))
+  }, [])
+  return athleten
+}
+
+/**
+ * Zeilen je Athlet/in: alle aktiven Athlet/innen plus alle (auch inaktive), die in `ergebnisse` vorkommen.
+ * Wer keine Ergebnisse hat, bekommt eine leere Liste.
+ */
+export function zeilenJeAthlet(ergebnisse: ErgebnisVoll[], aktive: AthletKurz[]) {
+  const gruppen = nachAthlet(ergebnisse)
+  const zeilen = aktive.map((a) => ({ id: a.id, athlet: a as AthletKurz | null, liste: gruppen.get(a.id) ?? [] }))
+  for (const [id, liste] of gruppen) {
+    if (!aktive.some((a) => a.id === id))
+      zeilen.push({ id, athlet: liste[0].athlet ? { id, ...liste[0].athlet } : null, liste })
+  }
+  return zeilen
+}
+
 /** Startwert: aktuelle Saison, Winter (Mai–Okt: Sommer) */
 export function startFilter(): AuswertungsFilter {
   const monat = new Date().getMonth() + 1
@@ -147,11 +177,11 @@ export function verlaufPunkt(e: ErgebnisVoll, wert: number): VerlaufPunkt {
 export function PlatzierungsUebersicht({
   ergebnisse,
   saison,
-  mitAthleten = false,
+  athleten,
 }: {
   ergebnisse: ErgebnisVoll[]
   saison: string
-  mitAthleten?: boolean
+  athleten?: AthletKurz[] // wenn gesetzt: Tabelle je Athlet/in (alle aktiven, auch ohne Rennen)
 }) {
   const offiziell = ergebnisse.filter((e) => istOffiziellWinter(e.wettkampf))
   const inSaison = offiziell.filter((e) => saisonVon(e.wettkampf.datum) === saison)
@@ -165,11 +195,17 @@ export function PlatzierungsUebersicht({
     { label: 'Top 10', wert: p.top10, gesamt: alle.top10 },
   ]
 
-  // Je Athlet/in, sortiert nach Podien, dann Top 6, dann Top 10
-  const jeAthlet = [...nachAthlet(inSaison).values()]
-    .map((liste) => ({ athlet: liste[0].athlet, id: liste[0].athlet_id, p: platzierungen(liste) }))
-    .filter((x) => x.p.rennen > 0)
-    .sort((a, b) => b.p.podien - a.p.podien || b.p.top6 - a.p.top6 || b.p.top10 - a.p.top10)
+  // Je Athlet/in (alle aktiven, auch ohne Rennen), sortiert nach Podien, Top 6, Top 10, dann Name
+  const jeAthlet = zeilenJeAthlet(inSaison, athleten ?? [])
+    .map((z) => ({ athlet: z.athlet, id: z.id, p: platzierungen(z.liste) }))
+    .sort(
+      (a, b) =>
+        b.p.podien - a.p.podien ||
+        b.p.top6 - a.p.top6 ||
+        b.p.top10 - a.p.top10 ||
+        b.p.rennen - a.p.rennen ||
+        (a.athlet?.nachname ?? '').localeCompare(b.athlet?.nachname ?? ''),
+    )
 
   return (
     <div className="space-y-3">
@@ -187,7 +223,7 @@ export function PlatzierungsUebersicht({
         ))}
       </div>
 
-      {mitAthleten && jeAthlet.length > 0 && (
+      {athleten && jeAthlet.length > 0 && (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-left text-xs uppercase text-gray-500">
@@ -208,7 +244,7 @@ export function PlatzierungsUebersicht({
                       {athlet ? `${athlet.vorname} ${athlet.nachname}` : '?'}
                     </Link>
                   </td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums">{a.rennen}</td>
+                  <td className="py-1.5 pr-3 text-right tabular-nums">{a.rennen || '–'}</td>
                   <td className="py-1.5 pr-3 text-right tabular-nums">{a.siege || '–'}</td>
                   <td className="py-1.5 pr-3 text-right tabular-nums">{a.podien || '–'}</td>
                   <td className="py-1.5 pr-3 text-right tabular-nums">{a.top6 || '–'}</td>
