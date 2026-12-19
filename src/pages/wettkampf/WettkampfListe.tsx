@@ -5,6 +5,7 @@ import { istSommer, type Wettkampf } from '../../lib/typen'
 import { datum } from '../../lib/format'
 import { aktuelleSaison } from '../../lib/saison'
 import { eingabe, Fehler, Karte, knopfPrimaer, knopfSekundaer } from '../../components/Formular'
+import { PlatzierungsUebersicht, useAlleErgebnisse } from './AuswertungBausteine'
 
 type WettkampfMitAnzahl = Wettkampf & { wettkampf_ergebnis: { count: number }[] }
 
@@ -16,6 +17,7 @@ export function WettkampfListe() {
   const [fehler, setFehler] = useState<string | null>(null)
   const [saison, setSaison] = useState(aktuelleSaison().name)
   const [jahreszeit, setJahreszeit] = useState<'Winter' | 'Sommer'>('Winter')
+  const { ergebnisse, fehler: ergebnisFehler } = useAlleErgebnisse()
 
   useEffect(() => {
     supabase
@@ -77,7 +79,15 @@ export function WettkampfListe() {
         </div>
       </div>
 
-      <Fehler text={fehler} />
+      <Fehler text={fehler ?? ergebnisFehler} />
+
+      <Karte titel={`Platzierungen Winter ${saison}`}>
+        {ergebnisse ? (
+          <PlatzierungsUebersicht ergebnisse={ergebnisse} saison={saison} mitAthleten />
+        ) : (
+          <p className="text-gray-500">Lädt …</p>
+        )}
+      </Karte>
 
       <Karte titel={`Wettkämpfe ${jahreszeit} ${saison}`}>
         {gefiltert.length === 0 ? (
@@ -86,7 +96,10 @@ export function WettkampfListe() {
           <ul className="divide-y divide-gray-100">
             {gefiltert.map((w) => (
               <li key={w.id}>
-                <Link to={`/wettkaempfe/${w.id}`} className="flex flex-wrap items-center gap-x-3 py-2 text-sm hover:bg-gray-50">
+                <Link
+                  to={`/wettkaempfe/${w.id}`}
+                  className="flex flex-wrap items-center gap-x-3 py-2 text-sm hover:bg-gray-50"
+                >
                   <span className="w-24 font-bold">{datum(w.datum)}</span>
                   <span className="min-w-0 flex-1">
                     <strong>{w.art}</strong> · {w.name}

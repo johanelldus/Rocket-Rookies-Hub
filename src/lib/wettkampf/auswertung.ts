@@ -87,7 +87,12 @@ export function kennzahlen(liste: ErgebnisVoll[]): Kennzahlen {
   const imZiel = liste.filter((e) => e.status === 'Ziel')
 
   // Schießen: alle Einlagen zusammenzählen (auch bei DNF, soweit erfasst)
-  let schussL = 0, fehlerL = 0, schussS = 0, fehlerS = 0, einlagenGesamt = 0, nuller = 0
+  let schussL = 0,
+    fehlerL = 0,
+    schussS = 0,
+    fehlerS = 0,
+    einlagenGesamt = 0,
+    nuller = 0
   for (const e of liste) {
     for (const x of einlagen(e)) {
       einlagenGesamt++
@@ -117,10 +122,57 @@ export function kennzahlen(liste: ErgebnisVoll[]): Kennzahlen {
     laufRueckstand: mittel(imZiel.map((e) => e.lauf_rueckstand_prozent)),
     platzRelativ: mittel(imZiel.map((e) => (e.platz && e.teilnehmer ? (e.platz / e.teilnehmer) * 100 : null))),
     laufrangRelativ: mittel(imZiel.map((e) => (e.laufrang && e.teilnehmer ? (e.laufrang / e.teilnehmer) * 100 : null))),
-    bestPlatz: imZiel.reduce<number | null>((b, e) => (e.platz != null && (b == null || e.platz < b) ? e.platz : b), null),
+    bestPlatz: imZiel.reduce<number | null>(
+      (b, e) => (e.platz != null && (b == null || e.platz < b) ? e.platz : b),
+      null,
+    ),
     punkte: punkteListe.length > 0 ? punkteListe.reduce((s, e) => s + (e.punkte ?? 0), 0) : null,
     schiesszeit: mittel(liste.map((e) => e.schiesszeit_s)),
   }
+}
+
+// ---------- Platzierungen (nur offizielle Winterwettkämpfe) ----------
+
+/** Offizielle Winterwettkämpfe: auf Ski und kein Testwettkampf */
+export function istOffiziellWinter(w: Wettkampf) {
+  return !istSommer(w.untergrund) && w.kategorie !== 'Testwettkampf'
+}
+
+export type Platzierungen = {
+  rennen: number // Rennen im Ziel mit Platz
+  siege: number // Platz 1
+  podien: number // Platz 1–3
+  top6: number // Platz 1–6 (enthält die Podien)
+  top10: number // Platz 1–10 (enthält Top 6)
+}
+
+/** Platzierungen zählen – Platz = Platz in der Altersklasse; nur Ergebnisse „Ziel“ */
+export function platzierungen(liste: ErgebnisVoll[]): Platzierungen {
+  const plaetze = liste.filter((e) => e.status === 'Ziel' && e.platz != null).map((e) => e.platz!)
+  const bis = (n: number) => plaetze.filter((p) => p <= n).length
+  return { rennen: plaetze.length, siege: bis(1), podien: bis(3), top6: bis(6), top10: bis(10) }
+}
+
+// ---------- Rückstand auf Platz 1 (einzelnes Rennen) ----------
+
+/**
+ * Rückstand Gesamtzeit auf den Sieger der Altersklasse in % –
+ * gespeicherter Wert, sonst aus Gesamtzeit und Siegerzeit berechnet.
+ */
+export function rueckstandProzent(e: WettkampfErgebnis) {
+  if (e.status !== 'Ziel') return null
+  if (e.rueckstand_prozent != null) return e.rueckstand_prozent
+  if (e.gesamtzeit_s == null || !e.siegerzeit_s) return null
+  return runden(((e.gesamtzeit_s - e.siegerzeit_s) / e.siegerzeit_s) * 100)
+}
+
+/** Rückstand Laufzeit (netto, falls vorhanden) auf die beste Laufzeit der Altersklasse in % */
+export function laufRueckstandProzent(e: WettkampfErgebnis) {
+  if (e.status !== 'Ziel') return null
+  if (e.lauf_rueckstand_prozent != null) return e.lauf_rueckstand_prozent
+  const lauf = e.netto_laufzeit_s ?? e.laufzeit_s
+  if (lauf == null || !e.beste_laufzeit_s) return null
+  return runden(((lauf - e.beste_laufzeit_s) / e.beste_laufzeit_s) * 100)
 }
 
 /** Ergebnisse nach Athlet gruppieren */

@@ -1,10 +1,19 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { datum } from '../../lib/format'
 import { aktuelleSaison } from '../../lib/saison'
 import { eingabe } from '../../components/Formular'
 import type { VerlaufPunkt } from '../../components/Verlauf'
-import { zahl, type AuswertungsFilter, type ErgebnisVoll } from '../../lib/wettkampf/auswertung'
+import {
+  istOffiziellWinter,
+  nachAthlet,
+  platzierungen,
+  saisonVon,
+  zahl,
+  type AuswertungsFilter,
+  type ErgebnisVoll,
+} from '../../lib/wettkampf/auswertung'
 
 /** Lädt alle Ergebnisse inkl. Wettkampf und Athletenname (für Gruppe und Profil) */
 export function useAlleErgebnisse() {
@@ -25,7 +34,11 @@ export function useAlleErgebnisse() {
 /** Startwert: aktuelle Saison, Winter (Mai–Okt: Sommer) */
 export function startFilter(): AuswertungsFilter {
   const monat = new Date().getMonth() + 1
-  return { saison: aktuelleSaison().name, jahreszeit: monat >= 5 && monat <= 10 ? 'Sommer' : 'Winter', ohneTests: false }
+  return {
+    saison: aktuelleSaison().name,
+    jahreszeit: monat >= 5 && monat <= 10 ? 'Sommer' : 'Winter',
+    ohneTests: false,
+  }
 }
 
 /** Filterzeile: Saison, Winter/Sommer, Testwettkämpfe ein/aus */
@@ -124,4 +137,88 @@ export function verlaufPunkt(e: ErgebnisVoll, wert: number): VerlaufPunkt {
     titel: `${datum(e.wettkampf.datum)} · ${e.wettkampf.art}${e.wettkampf.ort ? ` · ${e.wettkampf.ort}` : ''}`,
     wert,
   }
+}
+
+/**
+ * Siege, Podien, Top 6, Top 10 – nur offizielle Winterwettkämpfe (keine Tests, kein Sommer).
+ * Zählt für die gewählte Saison; darunter jeweils der Wert über alle Saisons.
+ * Mit `mitAthleten` zusätzlich eine Tabelle je Athlet/in.
+ */
+export function PlatzierungsUebersicht({
+  ergebnisse,
+  saison,
+  mitAthleten = false,
+}: {
+  ergebnisse: ErgebnisVoll[]
+  saison: string
+  mitAthleten?: boolean
+}) {
+  const offiziell = ergebnisse.filter((e) => istOffiziellWinter(e.wettkampf))
+  const inSaison = offiziell.filter((e) => saisonVon(e.wettkampf.datum) === saison)
+  const p = platzierungen(inSaison)
+  const alle = platzierungen(offiziell)
+
+  const kacheln = [
+    { label: 'Siege', wert: p.siege, gesamt: alle.siege },
+    { label: 'Podien (Top 3)', wert: p.podien, gesamt: alle.podien },
+    { label: 'Top 6', wert: p.top6, gesamt: alle.top6 },
+    { label: 'Top 10', wert: p.top10, gesamt: alle.top10 },
+  ]
+
+  // Je Athlet/in, sortiert nach Podien, dann Top 6, dann Top 10
+  const jeAthlet = [...nachAthlet(inSaison).values()]
+    .map((liste) => ({ athlet: liste[0].athlet, id: liste[0].athlet_id, p: platzierungen(liste) }))
+    .filter((x) => x.p.rennen > 0)
+    .sort((a, b) => b.p.podien - a.p.podien || b.p.top6 - a.p.top6 || b.p.top10 - a.p.top10)
+
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-gray-500">
+        Nur offizielle Winterwettkämpfe (ohne Testwettkämpfe) · Platz in der Altersklasse · {p.rennen} Rennen in der
+        Saison {saison}. Top 6 enthält die Podien, Top 10 enthält Top 6.
+      </p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {kacheln.map((k) => (
+          <div key={k.label} className="rounded-lg border-t-4 border-lila bg-white p-3 shadow-sm">
+            <p className="text-xs font-bold uppercase tracking-wide text-gray-500">{k.label}</p>
+            <p className="text-3xl font-bold">{k.wert}</p>
+            <p className="text-xs text-gray-400">alle Saisons: {k.gesamt}</p>
+          </div>
+        ))}
+      </div>
+
+      {mitAthleten && jeAthlet.length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-left text-xs uppercase text-gray-500">
+              <tr>
+                <th className="py-1 pr-3">Name</th>
+                <th className="py-1 pr-3 text-right">Rennen</th>
+                <th className="py-1 pr-3 text-right">Siege</th>
+                <th className="py-1 pr-3 text-right">Podien</th>
+                <th className="py-1 pr-3 text-right">Top 6</th>
+                <th className="py-1 text-right">Top 10</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {jeAthlet.map(({ athlet, id, p: a }) => (
+                <tr key={id}>
+                  <td className="py-1.5 pr-3 font-bold">
+                    <Link to={`/athleten/${id}?reiter=Wettkämpfe`} className="hover:underline">
+                      {athlet ? `${athlet.vorname} ${athlet.nachname}` : '?'}
+                    </Link>
+                  </td>
+                  <td className="py-1.5 pr-3 text-right tabular-nums">{a.rennen}</td>
+                  <td className="py-1.5 pr-3 text-right tabular-nums">{a.siege || '–'}</td>
+                  <td className="py-1.5 pr-3 text-right tabular-nums">{a.podien || '–'}</td>
+                  <td className="py-1.5 pr-3 text-right tabular-nums">{a.top6 || '–'}</td>
+                  <td className="py-1.5 text-right tabular-nums">{a.top10 || '–'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
 }

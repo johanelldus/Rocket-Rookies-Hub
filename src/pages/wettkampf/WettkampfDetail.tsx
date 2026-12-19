@@ -4,8 +4,69 @@ import { supabase } from '../../lib/supabase'
 import { istSommer, type Wettkampf, type WettkampfErgebnis } from '../../lib/typen'
 import { datum, zeitText } from '../../lib/format'
 import { Fehler, Karte, knopfSekundaer } from '../../components/Formular'
+import { laufRueckstandProzent, rueckstandProzent, zahl } from '../../lib/wettkampf/auswertung'
 
 type ErgebnisMitAthlet = WettkampfErgebnis & { athlet: { vorname: string; nachname: string } | null }
+
+const nameVon = (e: ErgebnisMitAthlet) => (e.athlet ? `${e.athlet.vorname} ${e.athlet.nachname}` : '?')
+
+/** Mittelwert, auf eine Nachkommastelle gerundet */
+function mittel(werte: number[]) {
+  return werte.length === 0 ? null : Math.round((werte.reduce((s, w) => s + w, 0) / werte.length) * 10) / 10
+}
+
+/**
+ * Balkenliste „Rückstand in %“ – ein Balken je Athlet/in (eine Farbe, Wert direkt dahinter).
+ * `max` gemeinsam für beide Listen, damit Gesamt und Lauf vergleichbar sind.
+ */
+function RueckstandBalken({
+  titel,
+  erklaerung,
+  zeilen,
+  max,
+}: {
+  titel: string
+  erklaerung: string
+  zeilen: { id: string; name: string; klasse: string | null; prozent: number | null; sekunden: number | null }[]
+  max: number
+}) {
+  return (
+    <div>
+      <h3 className="text-base">{titel}</h3>
+      <p className="mb-2 text-xs text-gray-500">{erklaerung}</p>
+      <ul className="space-y-1.5">
+        {zeilen.map((z) => (
+          <li key={z.id} className="grid grid-cols-[minmax(7rem,10rem)_1fr] items-center gap-2 text-sm">
+            <span className="truncate" title={z.name}>
+              {z.name}
+              {z.klasse && <span className="text-xs text-gray-400"> {z.klasse}</span>}
+            </span>
+            {z.prozent == null ? (
+              <span className="text-xs text-gray-400">keine Daten</span>
+            ) : (
+              <span className="flex items-center gap-2">
+                <span
+                  className="h-3 rounded-r bg-lila"
+                  style={{ width: `${max > 0 ? Math.max((z.prozent / max) * 70, z.prozent > 0 ? 1 : 0) : 0}%` }}
+                />
+                <span className="whitespace-nowrap text-xs tabular-nums">
+                  {z.prozent === 0 ? (
+                    <strong className="text-tuerkis-dunkel">Platz 1</strong>
+                  ) : (
+                    <>
+                      <strong>+{zahl(z.prozent, ' %')}</strong>
+                      {z.sekunden != null && <span className="text-gray-500"> ({zeitText(z.sekunden, true)})</span>}
+                    </>
+                  )}
+                </span>
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
 
 /** Ein Wettkampf mit den Ergebnissen der eigenen Athlet/innen */
 export function WettkampfDetail() {
@@ -34,6 +95,33 @@ export function WettkampfDetail() {
   if (!wk) return <p className="text-gray-500">Lädt …</p>
 
   const auflage = wk.auflage ?? ''
+
+  // ---------- Auswertung dieses Rennens: Rückstand auf Platz 1 der Altersklasse ----------
+  const imZiel = ergebnisse.filter((e) => e.status === 'Ziel')
+  const gesamtZeilen = imZiel
+    .map((e) => ({
+      id: e.id,
+      name: nameVon(e),
+      klasse: e.altersklasse,
+      prozent: rueckstandProzent(e),
+      sekunden: e.rueckstand_s ?? (e.gesamtzeit_s != null && e.siegerzeit_s ? e.gesamtzeit_s - e.siegerzeit_s : null),
+    }))
+    .sort((a, b) => (a.prozent ?? 999) - (b.prozent ?? 999))
+  const laufZeilen = imZiel
+    .map((e) => {
+      const lauf = e.netto_laufzeit_s ?? e.laufzeit_s
+      return {
+        id: e.id,
+        name: nameVon(e),
+        klasse: e.altersklasse,
+        prozent: laufRueckstandProzent(e),
+        sekunden: e.lauf_rueckstand_s ?? (lauf != null && e.beste_laufzeit_s ? lauf - e.beste_laufzeit_s : null),
+      }
+    })
+    .sort((a, b) => (a.prozent ?? 999) - (b.prozent ?? 999))
+  const gesamtWerte = gesamtZeilen.flatMap((z) => (z.prozent == null ? [] : [z.prozent]))
+  const laufWerte = laufZeilen.flatMap((z) => (z.prozent == null ? [] : [z.prozent]))
+  const maxProzent = Math.max(0, ...gesamtWerte, ...laufWerte)
 
   return (
     <div className="space-y-4">
@@ -64,6 +152,48 @@ export function WettkampfDetail() {
         </div>
       </Karte>
 
+      {gesamtWerte.length + laufWerte.length > 0 && (
+        <Karte titel="Rückstand auf Platz 1">
+          <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-lg bg-gray-50 p-3">
+              <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Ø Gesamtzeit</p>
+              <p className="text-2xl font-bold">{gesamtWerte.length ? `+${zahl(mittel(gesamtWerte), ' %')}` : '–'}</p>
+            </div>
+            <div className="rounded-lg bg-gray-50 p-3">
+              <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Beste Gesamtzeit</p>
+              <p className="text-2xl font-bold">
+                {gesamtWerte.length ? `+${zahl(Math.min(...gesamtWerte), ' %')}` : '–'}
+              </p>
+            </div>
+            <div className="rounded-lg bg-gray-50 p-3">
+              <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Ø Laufzeit</p>
+              <p className="text-2xl font-bold">{laufWerte.length ? `+${zahl(mittel(laufWerte), ' %')}` : '–'}</p>
+            </div>
+            <div className="rounded-lg bg-gray-50 p-3">
+              <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Beste Laufzeit</p>
+              <p className="text-2xl font-bold">{laufWerte.length ? `+${zahl(Math.min(...laufWerte), ' %')}` : '–'}</p>
+            </div>
+          </div>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <RueckstandBalken
+              titel="Gesamtzeit"
+              erklaerung="Abstand zur Siegerzeit der eigenen Altersklasse (inkl. Schießen/Strafzeit)."
+              zeilen={gesamtZeilen}
+              max={maxProzent}
+            />
+            <RueckstandBalken
+              titel="Laufzeit"
+              erklaerung="Abstand zur besten Laufzeit der Altersklasse (netto, falls vorhanden) – reine Laufleistung."
+              zeilen={laufZeilen}
+              max={maxProzent}
+            />
+          </div>
+          <p className="mt-3 text-xs text-gray-500">
+            Ist der Gesamt-Rückstand deutlich größer als der Lauf-Rückstand, kostet das Schießen Zeit – und umgekehrt.
+          </p>
+        </Karte>
+      )}
+
       <Karte
         titel={`Ergebnisse (${ergebnisse.length})`}
         aktion={
@@ -84,6 +214,7 @@ export function WettkampfDetail() {
                   <th className="py-1 pr-3">Platz</th>
                   <th className="py-1 pr-3">Schießen</th>
                   <th className="py-1 pr-3">Laufzeit</th>
+                  <th className="py-1 pr-3">Lauf-Rückst.</th>
                   <th className="py-1 pr-3">Laufrang</th>
                   <th className="py-1 pr-3">Gesamt</th>
                   <th className="py-1">Rückstand</th>
@@ -112,10 +243,13 @@ export function WettkampfDetail() {
                         : '–'}
                     </td>
                     <td className="py-1.5 pr-3">{zeitText(e.netto_laufzeit_s ?? e.laufzeit_s)}</td>
+                    <td className="py-1.5 pr-3 whitespace-nowrap">{zahl(laufRueckstandProzent(e), ' %')}</td>
                     <td className="py-1.5 pr-3">{e.laufrang ?? '–'}</td>
                     <td className="py-1.5 pr-3">{zeitText(e.gesamtzeit_s)}</td>
                     <td className="py-1.5 whitespace-nowrap">
-                      {e.rueckstand_s != null ? `${zeitText(e.rueckstand_s, true)} (${e.rueckstand_prozent ?? '–'} %)` : '–'}
+                      {e.rueckstand_s != null
+                        ? `${zeitText(e.rueckstand_s, true)} (${zahl(rueckstandProzent(e), ' %')})`
+                        : zahl(rueckstandProzent(e), ' %')}
                     </td>
                   </tr>
                 ))}

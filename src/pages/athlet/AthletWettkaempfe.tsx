@@ -14,6 +14,7 @@ import {
 import {
   FilterLeiste,
   Kachel,
+  PlatzierungsUebersicht,
   startFilter,
   useAlleErgebnisse,
   verlaufPunkt,
@@ -25,7 +26,10 @@ export function AthletWettkaempfe({ athletId }: { athletId: string }) {
   const [filter, setFilter] = useState(startFilter)
 
   const imZeitraum = useMemo(() => filtern(ergebnisse ?? [], filter), [ergebnisse, filter])
-  const eigene = useMemo(() => chronologisch(imZeitraum.filter((e) => e.athlet_id === athletId)), [imZeitraum, athletId])
+  const eigene = useMemo(
+    () => chronologisch(imZeitraum.filter((e) => e.athlet_id === athletId)),
+    [imZeitraum, athletId],
+  )
   const k = useMemo(() => kennzahlen(eigene), [eigene])
   const g = useMemo(() => kennzahlen(imZeitraum), [imZeitraum])
 
@@ -48,6 +52,13 @@ export function AthletWettkaempfe({ athletId }: { athletId: string }) {
           Gruppenauswertung →
         </Link>
       </div>
+
+      <Karte titel={`Platzierungen Winter ${filter.saison}`}>
+        <PlatzierungsUebersicht
+          ergebnisse={ergebnisse.filter((e) => e.athlet_id === athletId)}
+          saison={filter.saison}
+        />
+      </Karte>
 
       {eigene.length === 0 ? (
         <Karte>
@@ -86,7 +97,13 @@ export function AthletWettkaempfe({ athletId }: { athletId: string }) {
             />
             {k.punkte != null && <Kachel label="DP-Punkte" wert={k.punkte} />}
             {k.schiesszeit != null && (
-              <Kachel label="Ø Schießzeit" wert={k.schiesszeit} einheit=" s" gruppe={g.schiesszeit} hoeherBesser={false} />
+              <Kachel
+                label="Ø Schießzeit"
+                wert={k.schiesszeit}
+                einheit=" s"
+                gruppe={g.schiesszeit}
+                hoeherBesser={false}
+              />
             )}
           </div>
           <p className="text-xs text-gray-500">
@@ -98,7 +115,9 @@ export function AthletWettkaempfe({ athletId }: { athletId: string }) {
             <Verlauf punkte={trefferVerlauf} einheit=" %" referenz={g.treffer} yMax={100} />
           </Karte>
           <Karte titel="Lauf-Rückstand je Rennen (%)">
-            <p className="mb-1 text-xs text-gray-500">Abstand zur besten Laufzeit der Altersklasse – niedriger ist besser.</p>
+            <p className="mb-1 text-xs text-gray-500">
+              Abstand zur besten Laufzeit der Altersklasse – niedriger ist besser.
+            </p>
             <Verlauf punkte={laufVerlauf} einheit=" %" referenz={g.laufRueckstand} />
           </Karte>
 
