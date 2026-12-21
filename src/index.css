@@ -97,6 +97,52 @@ h2, h3 {
 .pm-text hr {
   border-color: #999999;
 }
+/* Tabellen (gleiche Maße wie in pdfInhalt.ts) */
+.pm-text .tableWrapper {
+  overflow-x: auto;
+}
+.pm-text table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.pm-text th,
+.pm-text td {
+  position: relative; /* für Spaltengriff und Markierung */
+  border: 0.5pt solid #999999;
+  padding: 3pt 5pt;
+  vertical-align: top;
+  text-align: left;
+}
+.pm-text th {
+  background: #eeeeee;
+  font-weight: 700;
+}
+.pm-text :is(th, td) p {
+  text-align: left;
+}
+.pm-text :is(th, td) > * + * {
+  margin-top: 3pt;
+}
+.pm-text .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(76 187 182 / 0.25);
+  pointer-events: none;
+}
+.pm-text .column-resize-handle {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  bottom: 0;
+  width: 4px;
+  background: var(--color-tuerkis);
+  pointer-events: none;
+}
+.pm-text.resize-cursor {
+  cursor: col-resize;
+}
 /* Im Editor: weißes Blatt */
 .pm-blatt {
   max-width: 595pt;

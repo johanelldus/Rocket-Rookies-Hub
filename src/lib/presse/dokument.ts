@@ -56,6 +56,22 @@ export function reinerText(k: PmKnoten): string {
   return k.text ?? (k.content ?? []).map(reinerText).join('')
 }
 
+/** Text einer Tabellenzelle in einer Zeile (Absätze mit Leerzeichen getrennt) */
+function zellenText(k: PmKnoten): string {
+  const nurBloecke = k.content?.length && k.content.every((c) => c.content || c.type === 'paragraph')
+  const t = nurBloecke ? k.content!.map(zellenText).join(' ') : reinerText(k)
+  return t.replace(/\s+/g, ' ').trim()
+}
+
+/** Tabelle als Text: eine Zeile je Tabellenzeile, Zellen mit " | " getrennt */
+function tabellenText(k: PmKnoten): string {
+  return (k.content ?? [])
+    .map((zeile) => (zeile.content ?? []).map(zellenText))
+    .filter((zellen) => zellen.some(Boolean))
+    .map((zellen) => zellen.join(' | '))
+    .join('\n')
+}
+
 /** Dokument → einfacher Text (für Suche, Anreißer und „Text kopieren“) */
 export function dokumentZuText(dokument: PmKnoten): string {
   const liste = (k: PmKnoten, tiefe = 0): string =>
@@ -71,6 +87,7 @@ export function dokumentZuText(dokument: PmKnoten): string {
     .map((k) => {
       if (k.type === 'horizontalRule') return '---'
       if (k.type?.endsWith('List')) return liste(k)
+      if (k.type === 'table') return tabellenText(k)
       const t = reinerText(k).trim()
       return k.type === 'heading' && t ? `## ${t}` : t
     })

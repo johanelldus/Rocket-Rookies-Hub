@@ -3,6 +3,7 @@ import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/r
 import StarterKit from '@tiptap/starter-kit'
 import { FontSize, TextStyle } from '@tiptap/extension-text-style'
 import { TextAlign } from '@tiptap/extension-text-align'
+import { TableKit } from '@tiptap/extension-table'
 import type { PmKnoten } from '../../lib/presse/dokument'
 import { sichererLink } from '../../lib/sicherheit'
 
@@ -23,6 +24,8 @@ const ERWEITERUNGEN = [
   TextStyle,
   FontSize,
   TextAlign.configure({ types: ['heading', 'paragraph'] }),
+  // Letzte Spalte füllt immer den Rest, die Tabelle bleibt so breit wie der Text
+  TableKit.configure({ table: { resizable: true, lastColumnResizable: false, renderWrapper: true } }),
 ]
 
 const STANDARD = '11pt'
@@ -78,7 +81,7 @@ function Knopf({
       disabled={gesperrt}
       onMouseDown={(e) => e.preventDefault()} // Markierung im Text behalten
       onClick={onClick}
-      className={`h-9 min-w-9 rounded px-2 text-sm disabled:opacity-30 ${aktiv ? 'bg-schwarz text-white' : 'hover:bg-gray-200'}`}
+      className={`h-9 min-w-9 shrink-0 rounded px-2 text-sm disabled:opacity-30 ${aktiv ? 'bg-schwarz text-white' : 'hover:bg-gray-200'}`}
     >
       {children}
     </button>
@@ -137,6 +140,12 @@ function Werkzeugleiste({ editor }: { editor: Editor }) {
     editor,
     selector: ({ editor: e }) => {
       const ueberschrift = e.isActive('heading')
+      const inTabelle = e.isActive('table')
+      let hatTabelle = false
+      e.state.doc.descendants((k) => {
+        if (k.type.name === 'table') hatTabelle = true
+        return !hatTabelle && !k.isTextblock
+      })
       const ausrichtung = e.getAttributes(ueberschrift ? 'heading' : 'paragraph').textAlign as string | null
       return {
         ueberschrift,
@@ -147,7 +156,11 @@ function Werkzeugleiste({ editor }: { editor: Editor }) {
         punkte: e.isActive('bulletList'),
         nummern: e.isActive('orderedList'),
         groesse: (e.getAttributes('textStyle').fontSize as string | null) ?? STANDARD,
-        ausrichtung: ausrichtung ?? (ueberschrift ? 'left' : 'justify'),
+        ausrichtung: ausrichtung ?? (ueberschrift || inTabelle ? 'left' : 'justify'),
+        inTabelle,
+        hatTabelle,
+        kannVerbinden: e.can().mergeCells(),
+        kannTeilen: e.can().splitCell(),
         zurueck: e.can().undo(),
         vor: e.can().redo(),
       }
@@ -179,88 +192,127 @@ function Werkzeugleiste({ editor }: { editor: Editor }) {
 
   const auswahl = 'h-9 rounded border border-gray-300 bg-white px-2 text-sm'
   return (
-    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-0.5 rounded-t border-b border-gray-300 bg-white p-1.5">
-      <Knopf titel="Rückgängig (Strg+Z)" gesperrt={!z.zurueck} onClick={() => befehl().undo().run()}>
-        ↶
-      </Knopf>
-      <Knopf titel="Wiederholen (Strg+Y)" gesperrt={!z.vor} onClick={() => befehl().redo().run()}>
-        ↷
-      </Knopf>
-      <Trenner />
-      <select
-        aria-label="Format"
-        value={z.ueberschrift ? 'ueberschrift' : 'text'}
-        onChange={(e) => {
-          if (e.target.value === 'ueberschrift') befehl().setHeading({ level: 2 }).run()
-          else befehl().setParagraph().run()
-        }}
-        className={auswahl}
-      >
-        <option value="text">Standardtext</option>
-        <option value="ueberschrift">Zwischenüberschrift</option>
-      </select>
-      <select
-        aria-label="Schriftgröße"
-        value={z.groesse}
-        onChange={(e) => {
-          if (e.target.value === STANDARD) befehl().unsetFontSize().run()
-          else befehl().setFontSize(e.target.value).run()
-        }}
-        className={`${auswahl} ml-1`}
-      >
-        {/* Eingefügter Text kann andere Größen mitbringen */}
-        {!GROESSEN.includes(z.groesse) && <option value={z.groesse}>{z.groesse}</option>}
-        {GROESSEN.map((g) => (
-          <option key={g} value={g}>
-            {g.replace('pt', '')}
-          </option>
-        ))}
-      </select>
-      <Trenner />
-      <Knopf titel="Fett (Strg+B)" aktiv={z.fett} onClick={() => befehl().toggleBold().run()}>
-        <strong>F</strong>
-      </Knopf>
-      <Knopf titel="Kursiv (Strg+I)" aktiv={z.kursiv} onClick={() => befehl().toggleItalic().run()}>
-        <em>K</em>
-      </Knopf>
-      <Knopf titel="Unterstrichen (Strg+U)" aktiv={z.unterstrichen} onClick={() => befehl().toggleUnderline().run()}>
-        <u>U</u>
-      </Knopf>
-      <Trenner />
-      {AUSRICHTUNGEN.map((a) => (
-        <Knopf
-          key={a.wert}
-          titel={a.titel}
-          aktiv={z.ausrichtung === a.wert}
-          onClick={() => befehl().setTextAlign(a.wert).run()}
-        >
-          <svg viewBox="0 0 16 16" className="mx-auto h-4 w-4" stroke="currentColor" strokeWidth="1.5">
-            {a.linien.map(([von, bis], i) => (
-              <line key={i} x1={von} x2={bis} y1={3 + i * 3.3} y2={3 + i * 3.3} />
-            ))}
-          </svg>
+    <div className="sticky top-0 z-10 rounded-t border-b border-gray-300 bg-white">
+      <div className="flex flex-wrap items-center gap-0.5 p-1.5">
+        <Knopf titel="Rückgängig (Strg+Z)" gesperrt={!z.zurueck} onClick={() => befehl().undo().run()}>
+          ↶
         </Knopf>
-      ))}
-      <Trenner />
-      <Knopf titel="Aufzählung" aktiv={z.punkte} onClick={() => befehl().toggleBulletList().run()}>
-        • Liste
-      </Knopf>
-      <Knopf titel="Nummerierte Liste" aktiv={z.nummern} onClick={() => befehl().toggleOrderedList().run()}>
-        1. Liste
-      </Knopf>
-      <Knopf titel="Link einfügen oder ändern" aktiv={z.link} onClick={linkSetzen}>
-        Link
-      </Knopf>
-      <Knopf titel="Trennlinie einfügen" onClick={() => befehl().setHorizontalRule().run()}>
-        —
-      </Knopf>
-      <Trenner />
-      <Knopf
-        titel="Formatierung der Markierung entfernen"
-        onClick={() => befehl().unsetAllMarks().unsetTextAlign().run()}
-      >
-        Format löschen
-      </Knopf>
+        <Knopf titel="Wiederholen (Strg+Y)" gesperrt={!z.vor} onClick={() => befehl().redo().run()}>
+          ↷
+        </Knopf>
+        <Trenner />
+        <select
+          aria-label="Format"
+          value={z.ueberschrift ? 'ueberschrift' : 'text'}
+          onChange={(e) => {
+            if (e.target.value === 'ueberschrift') befehl().setHeading({ level: 2 }).run()
+            else befehl().setParagraph().run()
+          }}
+          className={auswahl}
+        >
+          <option value="text">Standardtext</option>
+          <option value="ueberschrift">Zwischenüberschrift</option>
+        </select>
+        <select
+          aria-label="Schriftgröße"
+          value={z.groesse}
+          onChange={(e) => {
+            if (e.target.value === STANDARD) befehl().unsetFontSize().run()
+            else befehl().setFontSize(e.target.value).run()
+          }}
+          className={`${auswahl} ml-1`}
+        >
+          {/* Eingefügter Text kann andere Größen mitbringen */}
+          {!GROESSEN.includes(z.groesse) && <option value={z.groesse}>{z.groesse}</option>}
+          {GROESSEN.map((g) => (
+            <option key={g} value={g}>
+              {g.replace('pt', '')}
+            </option>
+          ))}
+        </select>
+        <Trenner />
+        <Knopf titel="Fett (Strg+B)" aktiv={z.fett} onClick={() => befehl().toggleBold().run()}>
+          <strong>F</strong>
+        </Knopf>
+        <Knopf titel="Kursiv (Strg+I)" aktiv={z.kursiv} onClick={() => befehl().toggleItalic().run()}>
+          <em>K</em>
+        </Knopf>
+        <Knopf titel="Unterstrichen (Strg+U)" aktiv={z.unterstrichen} onClick={() => befehl().toggleUnderline().run()}>
+          <u>U</u>
+        </Knopf>
+        <Trenner />
+        {AUSRICHTUNGEN.map((a) => (
+          <Knopf
+            key={a.wert}
+            titel={a.titel}
+            aktiv={z.ausrichtung === a.wert}
+            onClick={() => befehl().setTextAlign(a.wert).run()}
+          >
+            <svg viewBox="0 0 16 16" className="mx-auto h-4 w-4" stroke="currentColor" strokeWidth="1.5">
+              {a.linien.map(([von, bis], i) => (
+                <line key={i} x1={von} x2={bis} y1={3 + i * 3.3} y2={3 + i * 3.3} />
+              ))}
+            </svg>
+          </Knopf>
+        ))}
+        <Trenner />
+        <Knopf titel="Aufzählung" aktiv={z.punkte} onClick={() => befehl().toggleBulletList().run()}>
+          • Liste
+        </Knopf>
+        <Knopf titel="Nummerierte Liste" aktiv={z.nummern} onClick={() => befehl().toggleOrderedList().run()}>
+          1. Liste
+        </Knopf>
+        <Knopf titel="Link einfügen oder ändern" aktiv={z.link} onClick={linkSetzen}>
+          Link
+        </Knopf>
+        <Knopf
+          titel="Tabelle einfügen (3 × 3, danach anpassbar)"
+          gesperrt={z.inTabelle}
+          onClick={() => befehl().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
+        >
+          Tabelle
+        </Knopf>
+        <Knopf titel="Trennlinie einfügen" gesperrt={z.inTabelle} onClick={() => befehl().setHorizontalRule().run()}>
+          —
+        </Knopf>
+        <Trenner />
+        <Knopf
+          titel="Formatierung der Markierung entfernen"
+          onClick={() => befehl().unsetAllMarks().unsetTextAlign().run()}
+        >
+          Format löschen
+        </Knopf>
+      </div>
+
+      {/* Sichtbar, sobald der Text eine Tabelle enthält (nicht erst beim Hineinklicken, sonst springt der Text) */}
+      {z.hatTabelle && (
+        <div className="flex items-center gap-0.5 overflow-x-auto border-t border-gray-200 p-1 whitespace-nowrap">
+          <span className="px-2 text-sm font-bold text-lila">Tabelle:</span>
+          {[
+            { titel: 'Zeile darüber einfügen', text: '+ Zeile oben', tun: () => befehl().addRowBefore().run() },
+            { titel: 'Zeile darunter einfügen', text: '+ Zeile unten', tun: () => befehl().addRowAfter().run() },
+            { titel: 'Zeile löschen', text: '− Zeile', tun: () => befehl().deleteRow().run() },
+            { titel: 'Spalte links einfügen', text: '+ Spalte links', tun: () => befehl().addColumnBefore().run() },
+            { titel: 'Spalte rechts einfügen', text: '+ Spalte rechts', tun: () => befehl().addColumnAfter().run() },
+            { titel: 'Spalte löschen', text: '− Spalte', tun: () => befehl().deleteColumn().run() },
+            { titel: 'Kopfzeile ein/aus', text: 'Kopfzeile', tun: () => befehl().toggleHeaderRow().run() },
+          ].map((k) => (
+            <Knopf key={k.titel} titel={k.titel} gesperrt={!z.inTabelle} onClick={k.tun}>
+              {k.text}
+            </Knopf>
+          ))}
+          <Knopf
+            titel="Markierte Zellen verbinden oder verbundene Zelle teilen"
+            gesperrt={!z.kannVerbinden && !z.kannTeilen}
+            onClick={() => befehl().mergeOrSplit().run()}
+          >
+            {z.kannTeilen ? 'Zelle teilen' : 'Zellen verbinden'}
+          </Knopf>
+          <Knopf titel="Tabelle löschen" gesperrt={!z.inTabelle} onClick={() => befehl().deleteTable().run()}>
+            Tabelle löschen
+          </Knopf>
+        </div>
+      )}
     </div>
   )
 }
