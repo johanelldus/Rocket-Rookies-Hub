@@ -24,6 +24,7 @@ import { WettkampfAuswertung } from './pages/wettkampf/WettkampfAuswertung'
 import { Redaktionsplan } from './pages/presse/Redaktionsplan'
 import { Archiv } from './pages/presse/Archiv'
 import { Reporting } from './pages/presse/Reporting'
+import { PresseVorlage } from './pages/presse/PresseVorlage'
 import { PmImport } from './pages/presse/PmImport'
 import { PmAnsicht } from './pages/presse/PmAnsicht'
 import { PmFormular } from './pages/presse/PmFormular'
@@ -74,6 +75,7 @@ export default function App() {
               <Route path="/presse" element={<Redaktionsplan />} />
               <Route path="/presse/archiv" element={<Archiv />} />
               <Route path="/presse/reporting" element={<Reporting />} />
+              <Route path="/presse/vorlage" element={<PresseVorlage />} />
               <Route path="/presse/import" element={<PmImport />} />
               <Route path="/presse/mitteilung/neu" element={<PmFormular />} />
               <Route path="/presse/mitteilung/:id" element={<PmAnsicht />} />

@@ -18,8 +18,8 @@ export function zuCsv(zeilen: Zeile[], spalten?: string[]): string {
   return '﻿' + [kopf.join(';'), ...zeilenText].join('\r\n')
 }
 
-/** Startet den Download einer Textdatei im Browser */
-export function herunterladen(dateiname: string, inhalt: string, typ: string) {
+/** Startet den Download einer Datei im Browser (Text oder fertiger Blob, z. B. PDF) */
+export function herunterladen(dateiname: string, inhalt: string | Blob, typ: string) {
   const url = URL.createObjectURL(new Blob([inhalt], { type: typ }))
   const a = document.createElement('a')
   a.href = url

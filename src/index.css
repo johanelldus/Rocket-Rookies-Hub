@@ -57,6 +57,60 @@ h2, h3 {
   }
 }
 
+/*
+  Text der Pressemitteilungen (Editor und Lesansicht): sieht aus wie die PDF.
+  Maße siehe src/lib/presse/pdfInhalt.ts, 11pt = Standardgröße.
+*/
+.pm-text {
+  max-width: 453pt; /* Textbreite der PDF: A4 minus 2 × 2,5 cm */
+  font-family: Verdana, "DejaVu Sans", sans-serif;
+  font-size: 11pt;
+  font-weight: 400;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+  outline: none;
+}
+.pm-text > * {
+  margin-bottom: 8pt;
+}
+.pm-text p {
+  text-align: justify;
+}
+.pm-text h2 {
+  font-size: 11pt;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-schwarz);
+}
+.pm-text ul {
+  list-style: disc;
+  padding-left: 1.4em;
+}
+.pm-text ol {
+  list-style: decimal;
+  padding-left: 1.8em;
+}
+.pm-text a {
+  text-decoration: underline;
+}
+.pm-text hr {
+  border-color: #999999;
+}
+/* Im Editor: weißes Blatt */
+.pm-blatt {
+  max-width: 595pt;
+  margin: 0 auto;
+  background: white;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.15);
+}
+.pm-blatt .pm-text {
+  box-sizing: content-box;
+  min-height: 300pt;
+  margin: 0 auto;
+  padding: clamp(12px, 4vw, 40px);
+}
+
 /* Druck (Lehrgangsliste): A4 mit schmalen Rändern, Farben erhalten */
 @page {
   size: A4;

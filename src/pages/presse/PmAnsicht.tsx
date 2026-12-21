@@ -5,8 +5,10 @@ import type { Pressemitteilung, PresseOrdner, Veroeffentlichung } from '../../li
 import { datum } from '../../lib/format'
 import { heuteIso } from '../../lib/leistungen'
 import { naechsterPmStatus, ordnerPfad } from '../../lib/presse/ordner'
-import { Fehler, Karte, knopfSekundaer } from '../../components/Formular'
-import { PmStatusEtikett, PmText } from './PresseBausteine'
+import { pdfDateiname, pmAlsPdf, vorlageLaden, vorlageLuecken } from '../../lib/presse/pdfExport'
+import { herunterladen } from '../../lib/export'
+import { Fehler, Karte, knopfPrimaer, knopfSekundaer } from '../../components/Formular'
+import { PmEditor, PmStatusEtikett, PmText } from './PresseBausteine'
 
 /** Lesansicht einer Pressemitteilung + zugehörige Veröffentlichungen */
 export function PmAnsicht() {
@@ -16,6 +18,9 @@ export function PmAnsicht() {
   const [artikel, setArtikel] = useState<Veroeffentlichung[]>([])
   const [fehler, setFehler] = useState<string | null>(null)
   const [kopiert, setKopiert] = useState(false)
+  const [exportLaeuft, setExportLaeuft] = useState(false)
+  const [exportFehler, setExportFehler] = useState<string | null>(null)
+  const [luecken, setLuecken] = useState<string[]>([])
 
   useEffect(() => {
     Promise.all([
@@ -30,6 +35,26 @@ export function PmAnsicht() {
       setArtikel(v.data as Veroeffentlichung[])
     })
   }, [id])
+
+  // Hinweis, falls in der Export-Vorlage noch etwas fehlt
+  useEffect(() => {
+    vorlageLaden()
+      .then((v) => setLuecken(vorlageLuecken(v)))
+      .catch((e: Error) => setExportFehler(`Export-Vorlage: ${e.message}`))
+  }, [])
+
+  /** Fertige PDF im Rocket-Rookies-Format herunterladen */
+  async function exportieren() {
+    if (!pm) return
+    setExportFehler(null)
+    setExportLaeuft(true)
+    try {
+      herunterladen(pdfDateiname(pm.titel), await pmAlsPdf(pm), 'application/pdf')
+    } catch (e) {
+      setExportFehler(`Export fehlgeschlagen: ${(e as Error).message}`)
+    }
+    setExportLaeuft(false)
+  }
 
   async function weiter() {
     if (!pm) return
@@ -91,11 +116,24 @@ export function PmAnsicht() {
           </div>
         )}
         <div className="mt-6">
-          <PmText text={pm.text} />
+          {pm.text_format ? <PmEditor key={pm.id} inhalt={pm.text_format} nurLesen /> : <PmText text={pm.text} />}
         </div>
       </article>
 
+      <Fehler text={exportFehler} />
+      {luecken.length > 0 && (
+        <p className="rounded bg-amber-50 p-3 text-sm text-amber-900">
+          In der Export-Vorlage fehlt noch: {luecken.join(', ')}.{' '}
+          <Link to="/presse/vorlage" className="font-bold underline">
+            Vorlage ergänzen
+          </Link>
+        </p>
+      )}
+
       <div className="flex flex-wrap gap-2">
+        <button onClick={exportieren} className={knopfPrimaer} disabled={!pm.text || exportLaeuft}>
+          {exportLaeuft ? 'PDF wird erstellt …' : 'Export der PM (PDF)'}
+        </button>
         <Link to={`/presse/mitteilung/${pm.id}/bearbeiten`} className={knopfSekundaer}>
           Bearbeiten
         </Link>

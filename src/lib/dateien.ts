@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 
-export type Bucket = 'logos' | 'vertraege' | 'nachweise' | 'athleten-fotos'
+export type Bucket = 'logos' | 'vertraege' | 'nachweise' | 'athleten-fotos' | 'vorlagen'
 
 /**
  * Lädt eine Datei in einen privaten Bucket hoch und gibt den Pfad zurück.

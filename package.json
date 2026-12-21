@@ -11,13 +11,21 @@
   "dependencies": {
     "@fontsource/barlow-condensed": "^5.3.0",
     "@supabase/supabase-js": "^2.120.0",
+    "@tiptap/extension-text-align": "^3.35.3",
+    "@tiptap/extension-text-style": "^3.35.3",
+    "@tiptap/pm": "^3.35.3",
+    "@tiptap/react": "^3.35.3",
+    "@tiptap/starter-kit": "^3.35.3",
+    "dejavu-fonts-ttf": "^2.37.3",
     "pdfjs-dist": "^6.5.438",
+    "pdfmake": "^0.3.16",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
+    "@types/pdfmake": "^0.3.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",

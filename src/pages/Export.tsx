@@ -19,6 +19,7 @@ const TABELLEN = [
   'presse_ordner',
   'pressemitteilung',
   'veroeffentlichung',
+  'presse_vorlage',
   'kanal_monat',
 ] as const
 

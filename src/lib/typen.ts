@@ -1,3 +1,5 @@
+import type { PmKnoten } from './presse/dokument'
+
 // TypeScript-Typen passend zu supabase/migrations/0002_schema.sql.
 // Bei Schema-Änderungen hier mitpflegen.
 
@@ -235,11 +237,22 @@ export type Pressemitteilung = Basis & {
   veroeffentlicht_am: string | null
   ort: string | null
   autor: string | null
-  text: string | null
+  text: string | null // reiner Text (Suche, Anreißer)
+  text_format: PmKnoten | null // formatierter Text aus dem Editor (Migration 0012)
   ordner_id: string | null
   schlagworte: string | null
   quelle: string | null
   notizen: string | null
+}
+
+/** Vorlage für den PDF-Export – höchstens eine Zeile (Migration 0012) */
+export type PresseVorlage = Basis & {
+  fusstext: string | null
+  logo_pfad: string | null
+  schrift_normal_pfad: string | null
+  schrift_fett_pfad: string | null
+  schrift_kursiv_pfad: string | null
+  schrift_fett_kursiv_pfad: string | null
 }
 
 export type Veroeffentlichung = Basis & {

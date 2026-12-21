@@ -2,9 +2,11 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { PM_STATUS, type Pressemitteilung, type PmStatus, type PresseOrdner } from '../../lib/typen'
+import { dokumentZuText, textZuDokument, type PmKnoten } from '../../lib/presse/dokument'
 import { heuteIso } from '../../lib/leistungen'
 import { ordnerBaum, ordnerFlach } from '../../lib/presse/ordner'
 import { eingabe, Feld, Fehler, Karte, knopfGefahr, knopfPrimaer, knopfSekundaer } from '../../components/Formular'
+import { PmEditor } from './PresseBausteine'
 
 type Werte = {
   titel: string
@@ -15,7 +17,6 @@ type Werte = {
   veroeffentlicht_am: string
   ort: string
   autor: string
-  text: string
   ordner_id: string
   schlagworte: string
   notizen: string
@@ -30,7 +31,6 @@ const LEER: Werte = {
   veroeffentlicht_am: '',
   ort: '',
   autor: '',
-  text: '',
   ordner_id: '',
   schlagworte: '',
   notizen: '',
@@ -42,6 +42,8 @@ export function PmFormular() {
   const navigate = useNavigate()
   const istNeu = !id
   const [w, setW] = useState<Werte>(LEER)
+  // Formatierter Text; null = PM wird noch geladen
+  const [dokument, setDokument] = useState<PmKnoten | null>(istNeu ? textZuDokument('') : null)
   const [ordner, setOrdner] = useState<PresseOrdner[]>([])
   const [fehler, setFehler] = useState<string | null>(null)
 
@@ -68,11 +70,12 @@ export function PmFormular() {
           veroeffentlicht_am: pm.veroeffentlicht_am ?? '',
           ort: pm.ort ?? '',
           autor: pm.autor ?? '',
-          text: pm.text ?? '',
           ordner_id: pm.ordner_id ?? '',
           schlagworte: pm.schlagworte ?? '',
           notizen: pm.notizen ?? '',
         })
+        // Ältere und importierte PMs haben nur einfachen Text
+        setDokument(pm.text_format ?? textZuDokument(pm.text))
       })
   }, [id, istNeu])
 
@@ -81,6 +84,7 @@ export function PmFormular() {
   async function speichern(e: FormEvent) {
     e.preventDefault()
     setFehler(null)
+    if (!dokument) return
     const leerZuNull = (s: string) => (s.trim() ? s.trim() : null)
     const werte = {
       titel: w.titel.trim(),
@@ -92,7 +96,8 @@ export function PmFormular() {
       veroeffentlicht_am: w.veroeffentlicht_am || (w.status === 'veröffentlicht' ? heuteIso() : null),
       ort: leerZuNull(w.ort),
       autor: leerZuNull(w.autor),
-      text: leerZuNull(w.text),
+      text: leerZuNull(dokumentZuText(dokument)),
+      text_format: dokument,
       ordner_id: w.ordner_id || null,
       schlagworte: leerZuNull(w.schlagworte),
       notizen: leerZuNull(w.notizen),
@@ -180,10 +185,9 @@ export function PmFormular() {
 
       <Karte titel="Text">
         <p className="mb-2 text-xs text-gray-500">
-          Leerzeile = neuer Absatz · <code>## Text</code> = Zwischenüberschrift · <code>---</code> = Trennlinie, alles
-          danach klein (z. B. Fußzeile).
+          Titel, Logos und der kleine Fußtext kommen beim Export automatisch dazu.
         </p>
-        <textarea value={w.text} onChange={setze('text')} rows={20} className={`${eingabe} font-sans`} />
+        {dokument ? <PmEditor inhalt={dokument} geaendert={setDokument} /> : <p className="text-gray-500">Lädt …</p>}
       </Karte>
 
       <Karte titel="Notizen (intern)">

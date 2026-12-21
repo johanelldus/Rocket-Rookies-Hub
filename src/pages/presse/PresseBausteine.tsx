@@ -1,7 +1,19 @@
+import { lazy, Suspense, type ComponentProps } from 'react'
 import { NavLink } from 'react-router-dom'
 import { bloeckeAusText } from '../../lib/presse/text'
 import { PM_STATUS_FARBE } from '../../lib/presse/ordner'
 import type { PmStatus } from '../../lib/typen'
+
+// Der Editor ist groß und wird deshalb erst geladen, wenn er gebraucht wird
+const EditorNachladen = lazy(() => import('./PmEditor').then((m) => ({ default: m.PmEditor })))
+
+export function PmEditor(props: ComponentProps<typeof EditorNachladen>) {
+  return (
+    <Suspense fallback={<p className="text-gray-500">Lädt …</p>}>
+      <EditorNachladen {...props} />
+    </Suspense>
+  )
+}
 
 /** Reiter oben im Pressebereich */
 export function PresseNav() {
@@ -9,6 +21,7 @@ export function PresseNav() {
     { pfad: '/presse', label: 'Redaktionsplan', ende: true },
     { pfad: '/presse/archiv', label: 'Archiv', ende: false },
     { pfad: '/presse/reporting', label: 'Reporting', ende: false },
+    { pfad: '/presse/vorlage', label: 'Vorlage', ende: false },
   ]
   return (
     <div>
