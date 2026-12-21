@@ -90,7 +90,14 @@ export function PresseVorlage() {
       const dateien: Partial<Record<PfadFeld, File>> = {}
       for (const datei of liste) {
         const feld: PfadFeld = `schrift_${await schriftSchnitt(datei)}_pfad`
-        if (dateien[feld]) throw new Error('Zwei der gewählten Dateien haben denselben Schriftschnitt.')
+        const doppelt = dateien[feld]
+        if (doppelt) {
+          const schnitt = SCHRIFTEN.find((s) => s.feld === feld)?.label
+          throw new Error(
+            `„${doppelt.name}“ und „${datei.name}“ sind beide der Schnitt „${schnitt}“. ` +
+              'Bitte je eine Datei für Normal, Fett, Kursiv und Fett + kursiv wählen. Es wurde nichts gespeichert.',
+          )
+        }
         // Browser kennen den Dateityp oft nicht – der Bucket erlaubt nur "font/ttf"
         dateien[feld] = new File([datei], datei.name, { type: 'font/ttf' })
       }
