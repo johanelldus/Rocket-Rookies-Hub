@@ -187,7 +187,11 @@ export function PmFormular() {
         <p className="mb-2 text-xs text-gray-500">
           Titel, Logos und der kleine Fußtext kommen beim Export automatisch dazu.
         </p>
-        {dokument ? <PmEditor inhalt={dokument} geaendert={setDokument} /> : <p className="text-gray-500">Lädt …</p>}
+        {dokument ? (
+          <PmEditor inhalt={dokument} titel={w.titel} geaendert={setDokument} />
+        ) : (
+          <p className="text-gray-500">Lädt …</p>
+        )}
       </Karte>
 
       <Karte titel="Notizen (intern)">

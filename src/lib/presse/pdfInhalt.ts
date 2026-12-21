@@ -118,7 +118,16 @@ function tabelleZuPdf(k: PmKnoten): Content {
   }
 }
 
+/** Welches PDF-Element gehört zu welchem Knoten? (für seitenumbruecheLesen) */
+const pdfElement = new WeakMap<PmKnoten, object>()
+
 function knotenZuPdf(k: PmKnoten, abstandUnten = ABSATZ_ABSTAND, inZelle = false): Content {
+  const element = elementBauen(k, abstandUnten, inZelle)
+  pdfElement.set(k, element as object)
+  return element
+}
+
+function elementBauen(k: PmKnoten, abstandUnten: number, inZelle: boolean): Content {
   const ausrichtung = k.attrs?.textAlign as Ausrichtung | null | undefined
   const stuecke = textStuecke(k)
   const abstand: [number, number, number, number] = [0, 0, 0, abstandUnten]
@@ -216,4 +225,32 @@ export function pdfInhalt(titel: string, dokument: PmKnoten, vorlage: PdfVorlage
     pageBreakBefore: (knoten, abfragen) =>
       knoten.headlineLevel === 1 && abfragen.getFollowingNodesOnPage().length === 0,
   }
+}
+
+/** Seitenumbruch: vor Zeile `zeile` (0 = vor dem ganzen Block) von insgesamt `zeilen` beginnt Seite `seite` */
+export type Umbruch = { block: number; zeile: number; zeilen: number; seite: number }
+
+/** Alle Absätze, Überschriften und Trennlinien der Reihe nach, auch in Listen und Tabellen */
+function bloeckeImDokument(k: PmKnoten): PmKnoten[] {
+  if (k.type === 'paragraph' || k.type === 'heading' || k.type === 'horizontalRule') return [k]
+  return (k.content ?? []).flatMap(bloeckeImDokument)
+}
+
+/**
+ * Seitenumbrüche auslesen, nachdem pdfmake die PDF zu diesem Dokument aufgebaut hat:
+ * pdfmake trägt dabei in jedes Element ein, auf welcher Seite seine Zeilen stehen (`positions`).
+ */
+export function seitenumbruecheLesen(dokument: PmKnoten): Umbruch[] {
+  const umbrueche: Umbruch[] = []
+  let seite = 1
+  bloeckeImDokument(dokument).forEach((k, block) => {
+    const element = pdfElement.get(k) as { positions?: { pageNumber: number }[] } | undefined
+    const zeilen = element?.positions ?? [] // leer, wenn der Block nicht gedruckt wird (doppelter Fußtext)
+    zeilen.forEach((z, zeile) => {
+      if (z.pageNumber <= seite) return
+      seite = z.pageNumber
+      umbrueche.push({ block, zeile, zeilen: zeilen.length, seite })
+    })
+  })
+  return umbrueche
 }

@@ -6,6 +6,7 @@ import { TextAlign } from '@tiptap/extension-text-align'
 import { TableKit } from '@tiptap/extension-table'
 import type { PmKnoten } from '../../lib/presse/dokument'
 import { sichererLink } from '../../lib/sicherheit'
+import { Seitenenden } from './Seitenenden'
 
 /**
  * Texteditor für Pressemitteilungen (TipTap), sieht aus wie die fertige PDF.
@@ -33,10 +34,12 @@ const GROESSEN = [8, 9, 10, 11, 12, 14, 16, 18, 24].map((g) => `${g}pt`)
 
 export function PmEditor({
   inhalt,
+  titel = '',
   geaendert,
   nurLesen = false,
 }: {
   inhalt: PmKnoten
+  titel?: string // für die Berechnung der Seitenenden
   geaendert?: (dokument: PmKnoten) => void
   nurLesen?: boolean
 }) {
@@ -53,7 +56,10 @@ export function PmEditor({
     <div className="rounded border border-gray-300">
       <Werkzeugleiste editor={editor} />
       <div className="bg-gray-100 p-2 sm:p-4">
-        <EditorContent editor={editor} className="pm-blatt" />
+        <div className="relative">
+          <EditorContent editor={editor} className="pm-blatt" />
+          <Seitenenden editor={editor} titel={titel} />
+        </div>
       </div>
     </div>
   )

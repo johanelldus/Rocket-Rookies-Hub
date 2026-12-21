@@ -5,12 +5,12 @@ import dejavuNormal from 'dejavu-fonts-ttf/ttf/DejaVuSans.ttf?url'
 import dejavuFett from 'dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf?url'
 import dejavuKursiv from 'dejavu-fonts-ttf/ttf/DejaVuSans-Oblique.ttf?url'
 import dejavuFettKursiv from 'dejavu-fonts-ttf/ttf/DejaVuSans-BoldOblique.ttf?url'
-import { textZuDokument } from './dokument'
-import { pdfInhalt, type Bild } from './pdfInhalt'
+import { textZuDokument, type PmKnoten } from './dokument'
+import { pdfInhalt, seitenumbruecheLesen, type Bild, type Umbruch } from './pdfInhalt'
 
 /**
  * Pressemitteilung als fertige PDF erzeugen.
- * Läuft komplett im Browser; die PDF-Bibliothek (pdfmake) wird erst beim Klick geladen.
+ * Läuft komplett im Browser; die PDF-Bibliothek (pdfmake) wird erst bei Bedarf geladen.
  */
 
 /** Die eine Vorlage laden (null = noch nicht angelegt) */
@@ -65,7 +65,10 @@ async function alsBild(blob: Blob): Promise<Bild> {
 
 const alsBase64 = async (blob: Blob) => (await alsDataUrl(blob)).split(',')[1]
 
-export async function pmAlsPdf(pm: Pressemitteilung): Promise<Blob> {
+/** PDF-Bibliothek mit Schrift, Logos und Fußtext aus der Vorlage */
+export type PdfWerkzeug = Awaited<ReturnType<typeof pdfWerkzeugLaden>>
+
+export async function pdfWerkzeugLaden() {
   const [{ default: pdfMake }, v] = await Promise.all([import('pdfmake/build/pdfmake'), vorlageLaden()])
 
   const schriften =
@@ -80,12 +83,18 @@ export async function pmAlsPdf(pm: Pressemitteilung): Promise<Blob> {
   pdfMake.addVirtualFileSystem(Object.fromEntries(namen.map((n, i) => [n, dateien[i]])))
   pdfMake.addFonts({ PM: { normal: namen[0], bold: namen[1], italics: namen[2], bolditalics: namen[3] } })
 
-  const inhalt = pdfInhalt(pm.titel, pm.text_format ?? textZuDokument(pm.text), {
-    fusstext: v?.fusstext ?? null,
-    logoSponsor,
-    logoTeam,
-  })
-  return pdfMake.createPdf(inhalt).getBlob()
+  return { pdfMake, vorlage: { fusstext: v?.fusstext ?? null, logoSponsor, logoTeam } }
+}
+
+export async function pmAlsPdf(pm: Pressemitteilung): Promise<Blob> {
+  const { pdfMake, vorlage } = await pdfWerkzeugLaden()
+  return pdfMake.createPdf(pdfInhalt(pm.titel, pm.text_format ?? textZuDokument(pm.text), vorlage)).getBlob()
+}
+
+/** Wo enden die Seiten? Baut die PDF nur auf, ohne die Datei zu schreiben (für den Editor) */
+export async function seitenumbrueche(w: PdfWerkzeug, titel: string, dokument: PmKnoten): Promise<Umbruch[]> {
+  await w.pdfMake.createPdf(pdfInhalt(titel || ' ', dokument, w.vorlage)).getStream()
+  return seitenumbruecheLesen(dokument)
 }
 
 /** z. B. "PM_Rocket-Rookies-beenden-Schneelehrgang.pdf" */
